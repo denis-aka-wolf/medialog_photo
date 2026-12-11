@@ -132,9 +132,11 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       final bytes = await File(shot.path).readAsBytes();
       final decoded = img.decodeImage(bytes);
       if (decoded == null) throw Exception('Не удалось декодировать фотографию.');
+      final oriented = img.bakeOrientation(decoded);
+      final portrait = _cropToPortrait34(oriented);
       setState(() {
-        _original = decoded;
-        _working = decoded.clone();
+        _original = oriented;
+        _working = portrait;
         _resetEdits();
         _crop = const Rect.fromLTWH(0, 0, 1, 1);
         _cropMode = false;
@@ -145,6 +147,29 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  img.Image _cropToPortrait34(img.Image source) {
+    const targetRatio = 3 / 4;
+    final sourceRatio = source.width / source.height;
+    if ((sourceRatio - targetRatio).abs() < 0.001) return source.clone();
+
+    int x;
+    int y;
+    int width;
+    int height;
+    if (sourceRatio > targetRatio) {
+      height = source.height;
+      width = (height * targetRatio).round().clamp(1, source.width).toInt();
+      x = (source.width - width) ~/ 2;
+      y = 0;
+    } else {
+      width = source.width;
+      height = (width / targetRatio).round().clamp(1, source.height).toInt();
+      x = 0;
+      y = (source.height - height) ~/ 2;
+    }
+    return img.copyCrop(source, x: x, y: y, width: width, height: height);
   }
 
   void _resetEdits() {
@@ -433,11 +458,31 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     if (camera == null || !camera.value.isInitialized) {
       return const Center(child: Text('Подключение к камере…'));
     }
-    return Center(
-      child: AspectRatio(
-        aspectRatio: camera.value.aspectRatio,
-        child: CameraPreview(camera),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ratio = camera.value.aspectRatio;
+        var previewWidth = constraints.maxWidth;
+        var previewHeight = previewWidth / ratio;
+        if (previewHeight > constraints.maxHeight) {
+          previewHeight = constraints.maxHeight;
+          previewWidth = previewHeight * ratio;
+        }
+        return Center(
+          child: SizedBox(
+            width: previewWidth,
+            height: previewHeight,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CameraPreview(camera),
+                const IgnorePointer(
+                  child: CustomPaint(painter: PortraitFramePainter()),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -696,4 +741,77 @@ class CropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CropPainter oldDelegate) => oldDelegate.crop != crop;
+}
+
+
+class PortraitFramePainter extends CustomPainter {
+  const PortraitFramePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const ratio = 3 / 4;
+    final frameWidth = size.width < size.height * ratio
+        ? size.width
+        : size.height * ratio;
+    final frameHeight = frameWidth / ratio;
+    final frame = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: frameWidth,
+      height: frameHeight,
+    );
+
+    final outside = Path()..addRect(Offset.zero & size);
+    final inside = Path()..addRect(frame);
+    canvas.drawPath(
+      Path.combine(PathOperation.difference, outside, inside),
+      Paint()..color = const Color(0x99050A14),
+    );
+
+    final border = Paint()
+      ..color = const Color(0xFF58A0FF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+    canvas.drawRect(frame, border);
+
+    final cornerPaint = Paint()
+      ..color = const Color(0xFF8FC1FF)
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.square;
+    const cornerLength = 22.0;
+    canvas.drawLine(frame.topLeft, frame.topLeft + const Offset(cornerLength, 0), cornerPaint);
+    canvas.drawLine(frame.topLeft, frame.topLeft + const Offset(0, cornerLength), cornerPaint);
+    canvas.drawLine(frame.topRight, frame.topRight + const Offset(-cornerLength, 0), cornerPaint);
+    canvas.drawLine(frame.topRight, frame.topRight + const Offset(0, cornerLength), cornerPaint);
+    canvas.drawLine(frame.bottomLeft, frame.bottomLeft + const Offset(cornerLength, 0), cornerPaint);
+    canvas.drawLine(frame.bottomLeft, frame.bottomLeft + const Offset(0, -cornerLength), cornerPaint);
+    canvas.drawLine(frame.bottomRight, frame.bottomRight + const Offset(-cornerLength, 0), cornerPaint);
+    canvas.drawLine(frame.bottomRight, frame.bottomRight + const Offset(0, -cornerLength), cornerPaint);
+
+    final labelPainter = TextPainter(
+      text: const TextSpan(
+        text: '3:4',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final labelRect = Rect.fromLTWH(
+      frame.left + 10,
+      frame.top + 10,
+      labelPainter.width + 14,
+      labelPainter.height + 8,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(labelRect, const Radius.circular(5)),
+      Paint()..color = const Color(0xCC17365E),
+    );
+    labelPainter.paint(canvas, Offset(labelRect.left + 7, labelRect.top + 4));
+  }
+
+  @override
+  bool shouldRepaint(covariant PortraitFramePainter oldDelegate) => false;
 }
