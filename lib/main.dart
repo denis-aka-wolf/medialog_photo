@@ -1,12 +1,15 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
+
+import 'photo_processing.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +53,6 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
   String? _error;
   String? _message;
   String _directory = '';
-  img.Image? _original;
   img.Image? _working;
   Rect _crop = const Rect.fromLTWH(0.05, 0.05, 0.9, 0.9);
   bool _cropMode = false;
@@ -73,7 +75,9 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     });
     try {
       _cameras = await availableCameras();
-      if (_cameras.isEmpty) throw CameraException('no_camera', 'Веб-камера не найдена.');
+      if (_cameras.isEmpty) {
+        throw CameraException('no_camera', 'Веб-камера не найдена.');
+      }
       _selectedCamera = _selectedCamera.clamp(0, _cameras.length - 1);
       await _startCamera();
     } catch (e) {
@@ -131,11 +135,12 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       final shot = await camera.takePicture();
       final bytes = await File(shot.path).readAsBytes();
       final decoded = img.decodeImage(bytes);
-      if (decoded == null) throw Exception('Не удалось декодировать фотографию.');
+      if (decoded == null) {
+        throw Exception('Не удалось декодировать фотографию.');
+      }
       final oriented = img.bakeOrientation(decoded);
-      final portrait = _cropToPortrait34(oriented);
+      final portrait = cropToPortrait34(oriented);
       setState(() {
-        _original = oriented;
         _working = portrait;
         _resetEdits();
         _crop = const Rect.fromLTWH(0, 0, 1, 1);
@@ -149,29 +154,6 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     }
   }
 
-  img.Image _cropToPortrait34(img.Image source) {
-    const targetRatio = 3 / 4;
-    final sourceRatio = source.width / source.height;
-    if ((sourceRatio - targetRatio).abs() < 0.001) return source.clone();
-
-    int x;
-    int y;
-    int width;
-    int height;
-    if (sourceRatio > targetRatio) {
-      height = source.height;
-      width = (height * targetRatio).round().clamp(1, source.width).toInt();
-      x = (source.width - width) ~/ 2;
-      y = 0;
-    } else {
-      width = source.width;
-      height = (width / targetRatio).round().clamp(1, source.height).toInt();
-      x = 0;
-      y = (source.height - height) ~/ 2;
-    }
-    return img.copyCrop(source, x: x, y: y, width: width, height: height);
-  }
-
   void _resetEdits() {
     _brightness = 1;
     _contrast = 1;
@@ -180,7 +162,6 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
 
   void _retake() {
     setState(() {
-      _original = null;
       _working = null;
       _cropMode = false;
       _crop = const Rect.fromLTWH(0, 0, 1, 1);
@@ -195,10 +176,13 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     if (source == null) return;
     final left = (_crop.left * source.width).round().clamp(0, source.width - 1);
     final top = (_crop.top * source.height).round().clamp(0, source.height - 1);
-    final width = (_crop.width * source.width).round().clamp(1, source.width - left);
-    final height = (_crop.height * source.height).round().clamp(1, source.height - top);
+    final width =
+        (_crop.width * source.width).round().clamp(1, source.width - left);
+    final height =
+        (_crop.height * source.height).round().clamp(1, source.height - top);
     setState(() {
-      _working = img.copyCrop(source, x: left, y: top, width: width, height: height);
+      _working =
+          img.copyCrop(source, x: left, y: top, width: width, height: height);
       _crop = const Rect.fromLTWH(0, 0, 1, 1);
       _cropMode = false;
     });
@@ -230,9 +214,11 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               'Medialog Photo',
             );
       await Directory(targetDirectory).create(recursive: true);
-      final filename = 'Photo_${DateFormat('yyyyMMdd_HHmmss_SSS').format(DateTime.now())}.jpg';
+      final filename =
+          'Photo_${DateFormat('yyyyMMdd_HHmmss_SSS').format(DateTime.now())}.jpg';
       final target = File(p.join(targetDirectory, filename));
-      await target.writeAsBytes(img.encodeJpg(output, quality: 94), flush: true);
+      await target.writeAsBytes(img.encodeJpg(output, quality: 94),
+          flush: true);
       if (mounted) setState(() => _message = 'Сохранено: ${target.path}');
     } catch (e) {
       if (mounted) setState(() => _message = 'Ошибка сохранения: $e');
@@ -291,9 +277,11 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
           const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Медиалог Фото', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+              Text('Медиалог Фото',
+                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
               SizedBox(height: 2),
-              Text('Фотографирование пациента', style: TextStyle(color: Color(0xFF8C9AB2), fontSize: 12)),
+              Text('Фотографирование пациента',
+                  style: TextStyle(color: Color(0xFF8C9AB2), fontSize: 12)),
             ],
           ),
           const Spacer(),
@@ -301,13 +289,14 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
             SizedBox(
               width: 260,
               child: DropdownButtonFormField<int>(
-                value: _selectedCamera,
+                initialValue: _selectedCamera,
                 decoration: _decoration('Веб-камера'),
                 items: List.generate(
                   _cameras.length,
                   (i) => DropdownMenuItem(
                     value: i,
-                    child: Text(_cameras[i].name, overflow: TextOverflow.ellipsis),
+                    child:
+                        Text(_cameras[i].name, overflow: TextOverflow.ellipsis),
                   ),
                 ),
                 onChanged: _hasPhoto ? null : _selectCamera,
@@ -378,7 +367,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                     label: const Text('Сделать фото'),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF267BE8),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 16),
                     ),
                   ),
                 const Spacer(),
@@ -389,7 +379,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                     label: Text(_saving ? 'Сохранение…' : 'Сохранить'),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF267BE8),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 16),
                     ),
                   ),
               ],
@@ -399,7 +390,9 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       );
 
   Widget _canvas() {
-    if (_busy && !_hasPhoto) return const Center(child: CircularProgressIndicator());
+    if (_busy && !_hasPhoto) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_error != null && !_hasPhoto) {
       return Center(
         child: Padding(
@@ -407,11 +400,14 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.videocam_off_rounded, size: 42, color: Color(0xFFE18A8A)),
+              const Icon(Icons.videocam_off_rounded,
+                  size: 42, color: Color(0xFFE18A8A)),
               const SizedBox(height: 12),
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 14),
-              FilledButton(onPressed: _loadCameras, child: const Text('Повторить подключение')),
+              FilledButton(
+                  onPressed: _loadCameras,
+                  child: const Text('Повторить подключение')),
             ],
           ),
         ),
@@ -495,86 +491,149 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     final blue = 0.072 * (1 - s);
     final offset = 128 * (1 - c) + (b - 1) * 255;
     return ColorFilter.matrix([
-      (red + s) * c, green * c, blue * c, 0, offset,
-      red * c, (green + s) * c, blue * c, 0, offset,
-      red * c, green * c, (blue + s) * c, 0, offset,
-      0, 0, 0, 1, 0,
+      (red + s) * c,
+      green * c,
+      blue * c,
+      0,
+      offset,
+      red * c,
+      (green + s) * c,
+      blue * c,
+      0,
+      offset,
+      red * c,
+      green * c,
+      (blue + s) * c,
+      0,
+      offset,
+      0,
+      0,
+      0,
+      1,
+      0,
     ]);
   }
 
   Widget _sidePanel() => Container(
         padding: const EdgeInsets.all(18),
         decoration: _panel(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('КОРРЕКЦИЯ', style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: Color(0xFF9BAAC1), fontWeight: FontWeight.w700)),
-            const SizedBox(height: 22),
-            _adjustment('Яркость', _brightness, (v) => setState(() => _brightness = v), Icons.light_mode_outlined),
-            const SizedBox(height: 20),
-            _adjustment('Контрастность', _contrast, (v) => setState(() => _contrast = v), Icons.contrast_rounded),
-            const SizedBox(height: 20),
-            _adjustment('Насыщенность', _saturation, (v) => setState(() => _saturation = v), Icons.palette_outlined),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: _hasPhoto ? () => setState(_resetEdits) : null,
-                icon: const Icon(Icons.restart_alt, size: 17),
-                label: const Text('Сбросить коррекцию'),
-              ),
-            ),
-            const Divider(height: 30, color: Color(0xFF2A3549)),
-            const Text('СОХРАНЕНИЕ', style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: Color(0xFF9BAAC1), fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-            const Text('Папка фотографий', style: TextStyle(fontSize: 12, color: Color(0xFF9BAAC1))),
-            const SizedBox(height: 7),
-            Text(
-              _directory.isEmpty ? 'Изображения\\Medialog Photo' : _directory,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _chooseDirectory,
-              icon: const Icon(Icons.folder_open, size: 17),
-              label: const Text('Выбрать папку'),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF111A2A),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 17, color: Color(0xFF6FA9F8)),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Изменения видны сразу. Исходник хранится в памяти до пересъёмки.',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF9BAAC1), height: 1.4),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('КОРРЕКЦИЯ',
+                        style: TextStyle(
+                            fontSize: 11,
+                            letterSpacing: 1.2,
+                            color: Color(0xFF9BAAC1),
+                            fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 22),
+                    _adjustment(
+                        'Яркость',
+                        _brightness,
+                        (v) => setState(() => _brightness = v),
+                        Icons.light_mode_outlined),
+                    const SizedBox(height: 20),
+                    _adjustment(
+                        'Контрастность',
+                        _contrast,
+                        (v) => setState(() => _contrast = v),
+                        Icons.contrast_rounded),
+                    const SizedBox(height: 20),
+                    _adjustment(
+                        'Насыщенность',
+                        _saturation,
+                        (v) => setState(() => _saturation = v),
+                        Icons.palette_outlined),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        onPressed:
+                            _hasPhoto ? () => setState(_resetEdits) : null,
+                        icon: const Icon(Icons.restart_alt, size: 17),
+                        label: const Text('Сбросить коррекцию'),
+                      ),
                     ),
-                  ),
-                ],
+                    const Divider(height: 30, color: Color(0xFF2A3549)),
+                    const Text('СОХРАНЕНИЕ',
+                        style: TextStyle(
+                            fontSize: 11,
+                            letterSpacing: 1.2,
+                            color: Color(0xFF9BAAC1),
+                            fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 12),
+                    const Text('Папка фотографий',
+                        style:
+                            TextStyle(fontSize: 12, color: Color(0xFF9BAAC1))),
+                    const SizedBox(height: 7),
+                    Text(
+                      _directory.isEmpty
+                          ? 'Изображения\\Medialog Photo'
+                          : _directory,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _chooseDirectory,
+                      icon: const Icon(Icons.folder_open, size: 17),
+                      label: const Text('Выбрать папку'),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF111A2A),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.info_outline,
+                              size: 17, color: Color(0xFF6FA9F8)),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Изменения видны сразу и применяются при сохранении.',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF9BAAC1),
+                                  height: 1.4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
         ),
       );
 
-  Widget _adjustment(String title, double value, ValueChanged<double> onChanged, IconData icon) => Column(
+  Widget _adjustment(String title, double value, ValueChanged<double> onChanged,
+          IconData icon) =>
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(icon, size: 17, color: const Color(0xFF7FAFF0)),
               const SizedBox(width: 8),
-              Expanded(child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
-              Text('${(value * 100).round()}%', style: const TextStyle(fontSize: 12, color: Color(0xFF9BAAC1))),
+              Expanded(
+                  child: Text(title,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600))),
+              Text('${(value * 100).round()}%',
+                  style:
+                      const TextStyle(fontSize: 12, color: Color(0xFF9BAAC1))),
             ],
           ),
           Slider(
@@ -587,9 +646,12 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('0', style: TextStyle(fontSize: 10, color: Color(0xFF72819A))),
-              Text('100', style: TextStyle(fontSize: 10, color: Color(0xFF72819A))),
-              Text('200', style: TextStyle(fontSize: 10, color: Color(0xFF72819A))),
+              Text('0',
+                  style: TextStyle(fontSize: 10, color: Color(0xFF72819A))),
+              Text('100',
+                  style: TextStyle(fontSize: 10, color: Color(0xFF72819A))),
+              Text('200',
+                  style: TextStyle(fontSize: 10, color: Color(0xFF72819A))),
             ],
           ),
         ],
@@ -605,15 +667,21 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
         labelText: label,
         filled: true,
         fillColor: const Color(0xFF101827),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none),
       );
 
   Widget _messageBar(String message) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFF14243A), borderRadius: BorderRadius.circular(12)),
-        child: Text(message, style: const TextStyle(fontSize: 12, color: Color(0xFFBBD4F7))),
+        decoration: BoxDecoration(
+            color: const Color(0xFF14243A),
+            borderRadius: BorderRadius.circular(12)),
+        child: Text(message,
+            style: const TextStyle(fontSize: 12, color: Color(0xFFBBD4F7))),
       );
 }
 
@@ -650,7 +718,8 @@ class _CropOverlayState extends State<CropOverlay> {
             },
             onPanUpdate: (details) {
               if (_start == null || _initial == null || _part == null) return;
-              final next = _moveRect(_initial!, details.localPosition - _start!, _part!, size);
+              final next = _moveRect(
+                  _initial!, details.localPosition - _start!, _part!, size);
               widget.onChanged(Rect.fromLTWH(
                 (next.left / size.width).clamp(0.0, 1.0),
                 (next.top / size.height).clamp(0.0, 1.0),
@@ -691,10 +760,18 @@ class _CropOverlayState extends State<CropOverlay> {
     var top = rect.top;
     var right = rect.right;
     var bottom = rect.bottom;
-    if (part.contains('l')) left = (left + delta.dx).clamp(0.0, right - 50);
-    if (part.contains('r')) right = (right + delta.dx).clamp(left + 50, bounds.width);
-    if (part.contains('t')) top = (top + delta.dy).clamp(0.0, bottom - 50);
-    if (part.contains('b')) bottom = (bottom + delta.dy).clamp(top + 50, bounds.height);
+    if (part.contains('l')) {
+      left = (left + delta.dx).clamp(0.0, right - 50);
+    }
+    if (part.contains('r')) {
+      right = (right + delta.dx).clamp(left + 50, bounds.width);
+    }
+    if (part.contains('t')) {
+      top = (top + delta.dy).clamp(0.0, bottom - 50);
+    }
+    if (part.contains('b')) {
+      bottom = (bottom + delta.dy).clamp(top + 50, bounds.height);
+    }
     if (part == 'move') {
       final dx = delta.dx.clamp(-left, bounds.width - right);
       final dy = delta.dy.clamp(-top, bounds.height - bottom);
@@ -734,15 +811,20 @@ class CropPainter extends CustomPainter {
       canvas.drawLine(Offset(crop.left, y), Offset(crop.right, y), grid);
     }
     final handle = Paint()..color = Colors.white;
-    for (final point in [crop.topLeft, crop.topRight, crop.bottomLeft, crop.bottomRight]) {
+    for (final point in [
+      crop.topLeft,
+      crop.topRight,
+      crop.bottomLeft,
+      crop.bottomRight
+    ]) {
       canvas.drawCircle(point, 5, handle);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CropPainter oldDelegate) => oldDelegate.crop != crop;
+  bool shouldRepaint(covariant CropPainter oldDelegate) =>
+      oldDelegate.crop != crop;
 }
-
 
 class PortraitFramePainter extends CustomPainter {
   const PortraitFramePainter();
@@ -750,9 +832,8 @@ class PortraitFramePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const ratio = 3 / 4;
-    final frameWidth = size.width < size.height * ratio
-        ? size.width
-        : size.height * ratio;
+    final frameWidth =
+        size.width < size.height * ratio ? size.width : size.height * ratio;
     final frameHeight = frameWidth / ratio;
     final frame = Rect.fromCenter(
       center: Offset(size.width / 2, size.height / 2),
@@ -778,14 +859,22 @@ class PortraitFramePainter extends CustomPainter {
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.square;
     const cornerLength = 22.0;
-    canvas.drawLine(frame.topLeft, frame.topLeft + const Offset(cornerLength, 0), cornerPaint);
-    canvas.drawLine(frame.topLeft, frame.topLeft + const Offset(0, cornerLength), cornerPaint);
-    canvas.drawLine(frame.topRight, frame.topRight + const Offset(-cornerLength, 0), cornerPaint);
-    canvas.drawLine(frame.topRight, frame.topRight + const Offset(0, cornerLength), cornerPaint);
-    canvas.drawLine(frame.bottomLeft, frame.bottomLeft + const Offset(cornerLength, 0), cornerPaint);
-    canvas.drawLine(frame.bottomLeft, frame.bottomLeft + const Offset(0, -cornerLength), cornerPaint);
-    canvas.drawLine(frame.bottomRight, frame.bottomRight + const Offset(-cornerLength, 0), cornerPaint);
-    canvas.drawLine(frame.bottomRight, frame.bottomRight + const Offset(0, -cornerLength), cornerPaint);
+    canvas.drawLine(frame.topLeft,
+        frame.topLeft + const Offset(cornerLength, 0), cornerPaint);
+    canvas.drawLine(frame.topLeft,
+        frame.topLeft + const Offset(0, cornerLength), cornerPaint);
+    canvas.drawLine(frame.topRight,
+        frame.topRight + const Offset(-cornerLength, 0), cornerPaint);
+    canvas.drawLine(frame.topRight,
+        frame.topRight + const Offset(0, cornerLength), cornerPaint);
+    canvas.drawLine(frame.bottomLeft,
+        frame.bottomLeft + const Offset(cornerLength, 0), cornerPaint);
+    canvas.drawLine(frame.bottomLeft,
+        frame.bottomLeft + const Offset(0, -cornerLength), cornerPaint);
+    canvas.drawLine(frame.bottomRight,
+        frame.bottomRight + const Offset(-cornerLength, 0), cornerPaint);
+    canvas.drawLine(frame.bottomRight,
+        frame.bottomRight + const Offset(0, -cornerLength), cornerPaint);
 
     final labelPainter = TextPainter(
       text: const TextSpan(
@@ -797,7 +886,7 @@ class PortraitFramePainter extends CustomPainter {
           letterSpacing: 0.8,
         ),
       ),
-      textDirection: TextDirection.ltr,
+      textDirection: ui.TextDirection.ltr,
     )..layout();
     final labelRect = Rect.fromLTWH(
       frame.left + 10,
