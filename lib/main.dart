@@ -160,12 +160,12 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     int height;
     if (sourceRatio > targetRatio) {
       height = source.height;
-      width = (height * targetRatio).round().clamp(1, source.width);
+      width = (height * targetRatio).round().clamp(1, source.width).toInt();
       x = (source.width - width) ~/ 2;
       y = 0;
     } else {
       width = source.width;
-      height = (width / targetRatio).round().clamp(1, source.height);
+      height = (width / targetRatio).round().clamp(1, source.height).toInt();
       x = 0;
       y = (source.height - height) ~/ 2;
     }
