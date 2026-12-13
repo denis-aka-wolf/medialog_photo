@@ -39,7 +39,7 @@ flutter run -d windows
 Запуск из Medialog (первый параметр — `PATIENTS_ID`, второй — каталог для JPEG и XML):
 
 ```powershell
-.\\build\\windows\\x64\\runner\\Release\\medialog_photo.exe 12345 "C:\\Medialog\\Temp"
+.\build\windows\x64\runner\Release\medialog_photo.exe 12345 "C:\Medialog\Temp"
 ```
 
 При запуске без параметров приложение работает автономно и сохраняет только JPEG. В режиме Medialog после сохранения фотографии рядом создаётся XML: `PATIENTS_ID` содержит ID пациента, `PHOTO_BLOB` — Base64 JPEG. Это экспериментальный формат, его необходимо проверить импортом в тестовую базу Medialog.
