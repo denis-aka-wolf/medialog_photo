@@ -13,7 +13,7 @@
     },
     {
       "name": "Медиалог Фото: Run Release (out)",
-      "type": "dart",
+      "type": "cppvsdbg",
       "request": "launch",
       "program": "${workspaceFolder}\\out\\windows\\x64\\runner\\Release\\medialog_photo.exe",
       "args": [
