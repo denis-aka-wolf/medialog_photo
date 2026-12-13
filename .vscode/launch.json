@@ -19,8 +19,7 @@
       "args": [
         "12345",
         "${workspaceFolder}\\out"
-      ],
-      "preLaunchTask": "Build Windows Release (out)"
+      ]
     }
   ]
 }
