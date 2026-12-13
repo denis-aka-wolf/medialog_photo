@@ -1,0 +1,26 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Медиалог Фото: Debug",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "args": [
+        "12345",
+        "${workspaceFolder}\\out"
+      ]
+    },
+    {
+      "name": "Медиалог Фото: Run Release (out)",
+      "type": "dart",
+      "request": "launch",
+      "program": "${workspaceFolder}\\out\\windows\\x64\\runner\\Release\\medialog_photo.exe",
+      "args": [
+        "12345",
+        "${workspaceFolder}\\out"
+      ],
+      "preLaunchTask": "Build Windows Release (out)"
+    }
+  ]
+}
