@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Build Windows Release (out)",
+      "label": "Медиалог Фото: Build Release",
       "type": "shell",
       "command": "powershell",
       "args": [
@@ -10,7 +10,7 @@
         "-ExecutionPolicy",
         "Bypass",
         "-Command",
-        "if (!(Test-Path 'windows\\CMakeLists.txt')) { flutter create --platforms=windows .; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }; flutter pub get; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; flutter build windows --release; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; $releaseDir = Join-Path $PWD 'build\\windows\\x64\\runner\\Release'; if (!(Test-Path $releaseDir)) { Write-Error ('Release directory not found: ' + $releaseDir); exit 1 }; $outDir = Join-Path $PWD 'out'; if (Test-Path $outDir) { Remove-Item -LiteralPath $outDir -Recurse -Force }; New-Item -ItemType Directory -Path $outDir -Force | Out-Null; Get-ChildItem -LiteralPath $releaseDir -Force | Copy-Item -Destination $outDir -Recurse -Force; if (!(Test-Path (Join-Path $outDir 'medialog_photo.exe'))) { Write-Error 'medialog_photo.exe was not copied to out'; exit 1 }; exit 0"
+        "if (!(Test-Path 'windows\\CMakeLists.txt')) { flutter create --platforms=windows .; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }; flutter pub get; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; flutter build windows --release; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; $releaseDir = Join-Path $PWD 'build\\windows\\x64\\runner\\Release'; if (!(Test-Path $releaseDir)) { Write-Error ('Release directory not found: ' + $releaseDir); exit 1 }; $outDir = Join-Path $PWD 'out'; if (Test-Path $outDir) { Remove-Item -LiteralPath $outDir -Recurse -Force }; New-Item -ItemType Directory -Path $outDir -Force | Out-Null; Get-ChildItem -LiteralPath $releaseDir -Force | Copy-Item -Destination $outDir -Recurse -Force; if (!(Test-Path (Join-Path $outDir 'medialog_photo.exe'))) { Write-Error 'medialog_photo.exe was not copied to out'; exit 1 }; Write-Host 'Release build copied to out'; exit 0"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
