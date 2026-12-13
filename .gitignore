@@ -13,7 +13,9 @@ pubspec.lock
 
 # IDE
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
 *.iml
 
 # Windows build output
@@ -27,3 +29,6 @@ pubspec.lock
 # Logs and local files
 *.log
 *.tmp
+
+# Local release output
+out/
