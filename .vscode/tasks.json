@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Windows Release (out)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "if (!(Test-Path 'windows\\CMakeLists.txt')) { flutter create --platforms=windows .; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }; flutter pub get; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; flutter build windows --release --build-dir out; exit $LASTEXITCODE"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$flutter"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}
