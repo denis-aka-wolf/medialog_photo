@@ -44,9 +44,24 @@ class AppLaunchConfig {
 
     final patientIdText = arguments[0].trim();
     final patientId = int.tryParse(patientIdText);
+    final isDigitsOnly = patientIdText.isNotEmpty &&
+        patientIdText.codeUnits.every((code) => code >= 48 && code <= 57);
     final directory = arguments[1].trim();
-    if (patientId == null || patientId <= 0 || !RegExp(r'^\\d+
+    if (!isDigitsOnly || patientId == null || patientId <= 0) {
+      return const AppLaunchConfig(
+        error: 'Первый параметр должен быть положительным числовым PATIENTS_ID.',
+      );
+    }
+    if (directory.isEmpty) {
+      return const AppLaunchConfig(error: 'Не указан каталог для сохранения.');
+    }
 
+    return AppLaunchConfig(
+      patientId: patientId,
+      outputDirectory: directory,
+    );
+  }
+}
 class MedialogPhotoApp extends StatefulWidget {
   const MedialogPhotoApp({super.key, required this.launchConfig});
 
