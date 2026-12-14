@@ -278,7 +278,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       }
       _selectedCamera = _selectedCamera.clamp(0, _cameras.length - 1);
       await _startCamera();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      await AppLogger.error('Camera discovery or startup failed', error: e, stackTrace: stackTrace);
       if (mounted) setState(() => _error = _cameraError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -309,7 +310,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     });
     try {
       await _startCamera();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      await AppLogger.error('Camera selection failed', error: e, stackTrace: stackTrace);
       if (mounted) setState(() => _error = _cameraError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -330,7 +332,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
         _cropMode = false;
         _message = null;
       });
-    } catch (e) {
+    } catch (e, stackTrace) {
+      await AppLogger.error('Photo capture failed', error: e, stackTrace: stackTrace);
       if (mounted) setState(() => _error = 'Ошибка съёмки: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -426,7 +429,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               : 'Сохранено: ${result.jpegFile.path}';
         });
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      await AppLogger.error('Photo saving failed', error: e, stackTrace: stackTrace);
       if (mounted) setState(() => _message = 'Ошибка сохранения: $e');
     } finally {
       if (mounted) setState(() => _saving = false);
