@@ -448,6 +448,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
         SizedBox(
           width: 260,
           child: DropdownButtonFormField<int>(
+            isExpanded: true,
             initialValue: _selectedCamera,
             decoration: _decoration('Веб-камера'),
             items: List.generate(
@@ -503,7 +504,11 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
           ),
         ),
         const SizedBox(height: 13),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          runSpacing: 8,
           children: [
             if (_hasPhoto) ...[
               OutlinedButton.icon(
@@ -511,12 +516,24 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Переснять'),
               ),
-              const SizedBox(width: 10),
               if (_cropMode)
                 FilledButton.icon(
                   onPressed: _applyCrop,
                   icon: const Icon(Icons.check),
                   label: const Text('Применить обрезку'),
+                ),
+              if (!_cropMode)
+                FilledButton.icon(
+                  onPressed: _saving ? null : _save,
+                  icon: const Icon(Icons.save_alt_rounded),
+                  label: Text(_saving ? 'Сохранение…' : 'Сохранить'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF267BE8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 16,
+                    ),
+                  ),
                 ),
             ] else
               FilledButton.icon(
@@ -531,22 +548,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                   ),
                 ),
               ),
-            const Spacer(),
-            if (_hasPhoto && !_cropMode)
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: const Icon(Icons.save_alt_rounded),
-                label: Text(_saving ? 'Сохранение…' : 'Сохранить'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF267BE8),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
-                  ),
-                ),
-              ),
           ],
-        ),
+        )
       ],
     ),
   );
