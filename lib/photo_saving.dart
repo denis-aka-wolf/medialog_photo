@@ -47,22 +47,26 @@ class PhotoSavingService {
     await targetDirectory.create(recursive: true);
 
     final timestamp = DateFormat('yyyyMMdd_HHmmss_SSS').format(_clock());
-    var suffix = 0;
-    late File jpegFile;
-    late File? xmlFile;
-    while (true) {
-      final suffixText = suffix == 0 ? '' : '_$suffix';
-      final filename = 'Photo_$timestamp$suffixText.jpg';
-      jpegFile = File(p.join(directory, filename));
-      xmlFile = patientId == null
-          ? null
-          : File(p.join(directory, p.setExtension(filename, '.xml')));
+    late final File jpegFile;
+    late final File? xmlFile;
 
-      if (!await jpegFile.exists() &&
-          (xmlFile == null || !await xmlFile.exists())) {
-        break;
+    if (patientId != null) {
+      // Medialog integration uses the patient ID as the stable file name.
+      jpegFile = File(p.join(directory, '$patientId.jpeg'));
+      xmlFile = File(p.join(directory, '$patientId.xml'));
+      // A new capture for the same patient replaces the previous pair.
+      if (await xmlFile.exists()) await xmlFile.delete();
+    } else {
+      var suffix = 0;
+      late File candidate;
+      while (true) {
+        final suffixText = suffix == 0 ? '' : '_$suffix';
+        candidate = File(p.join(directory, 'Photo_$timestamp$suffixText.jpg'));
+        if (!await candidate.exists()) break;
+        suffix++;
       }
-      suffix++;
+      jpegFile = candidate;
+      xmlFile = null;
     }
 
     try {
