@@ -17,7 +17,7 @@ void validateBmpBytes(List<int> bytes) {
   final pixelOffset = data.getUint32(10, Endian.little);
   final dibHeaderSize = data.getUint32(14, Endian.little);
   final width = data.getInt32(18, Endian.little);
-  final height = data.getInt32(22, Endian.little);
+  final signedHeight = data.getInt32(22, Endian.little);
   final planes = data.getUint16(26, Endian.little);
   final bitsPerPixel = data.getUint16(28, Endian.little);
   final compression = data.getUint32(30, Endian.little);
@@ -26,7 +26,7 @@ void validateBmpBytes(List<int> bytes) {
   if (dibHeaderSize != 40) {
     throw ArgumentError('Expected a 40-byte BITMAPINFOHEADER.');
   }
-  if (width <= 0 || height == 0) {
+  if (width <= 0 || signedHeight == 0) {
     throw ArgumentError('BMP dimensions are invalid.');
   }
   if (planes != 1 || bitsPerPixel != 24 || compression != 0) {
@@ -37,7 +37,7 @@ void validateBmpBytes(List<int> bytes) {
   }
 
   final rowStride = ((width * 3 + 3) ~/ 4) * 4;
-  final expectedImageSize = rowStride * height.abs();
+  final expectedImageSize = rowStride * signedHeight.abs();
   final expectedFileSize = 54 + expectedImageSize;
   if (imageSize != expectedImageSize ||
       bytes.length != expectedFileSize ||
@@ -46,8 +46,10 @@ void validateBmpBytes(List<int> bytes) {
   }
 }
 
-/// Writes a UTF-8 XML document. Base64 is only the XML transport encoding;
-/// decoding the element content yields the original BMP file bytes.
+/// Writes BMP data in several textual XML representations for import testing.
+///
+/// XML 1.0 cannot contain arbitrary binary bytes in a text node. Therefore
+/// data_image_bmp_byte is a comma-separated decimal byte list, not raw binary.
 Future<File> writePatientPhotoXml({
   required File destination,
   required int? patientId,
@@ -59,15 +61,49 @@ Future<File> writePatientPhotoXml({
   if (bmpBytes.isEmpty) throw ArgumentError('BMP data is empty.');
   validateBmpBytes(bmpBytes);
 
-  final payload = base64Encode(bmpBytes);
+  final bytes = Uint8List.fromList(bmpBytes);
+  final data = ByteData.sublistView(bytes);
+  final payloadBase64 = base64Encode(bytes);
+  final payloadHex = bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join().toUpperCase();
+  final payloadDecimal = bytes.join(',');
+  final width = data.getInt32(18, Endian.little);
+  final signedHeight = data.getInt32(22, Endian.little);
+  final height = signedHeight.abs();
+  final planes = data.getUint16(26, Endian.little);
+  final bitsPerPixel = data.getUint16(28, Endian.little);
+  final compression = data.getUint32(30, Endian.little);
+  final pixelOffset = data.getUint32(10, Endian.little);
+  final dibHeaderSize = data.getUint32(14, Endian.little);
+  final imageDataSize = data.getUint32(34, Endian.little);
+  final rowStride = ((width * 3 + 3) ~/ 4) * 4;
+  final xPixelsPerMeter = data.getInt32(38, Endian.little);
+  final yPixelsPerMeter = data.getInt32(42, Endian.little);
   final patientIdElement = patientId == null
       ? ''
-      : '      <PATIENTS_ID>$patientId</PATIENTS_ID>\n';
+      : '      <PATIENTS_ID>$patientId</PATIENTS_ID>\\n';
   final xml = '''<?xml version="1.0" encoding="UTF-8"?>
 <RootData>
   <DATA_PATIENT_PHOTO>
     <record>
-$patientIdElement      <data_image>$payload</data_image>
+$patientIdElement      <data_image_base64>$payloadBase64</data_image_base64>
+      <data_image_bmp_hex>$payloadHex</data_image_bmp_hex>
+      <data_image_bmp_byte>$payloadDecimal</data_image_bmp_byte>
+      <image_width>$width</image_width>
+      <image_height>$height</image_height>
+      <image_bits_per_pixel>$bitsPerPixel</image_bits_per_pixel>
+      <image_color_planes>$planes</image_color_planes>
+      <image_compression>BI_RGB</image_compression>
+      <image_compression_code>$compression</image_compression_code>
+      <image_pixel_offset>$pixelOffset</image_pixel_offset>
+      <image_dib_header_size>$dibHeaderSize</image_dib_header_size>
+      <image_row_stride>$rowStride</image_row_stride>
+      <image_data_size>$imageDataSize</image_data_size>
+      <image_file_size>${bytes.length}</image_file_size>
+      <image_format>BMP</image_format>
+      <image_mime_type>image/bmp</image_mime_type>
+      <image_orientation>${signedHeight > 0 ? 'bottom-up' : 'top-down'}</image_orientation>
+      <image_x_pixels_per_meter>$xPixelsPerMeter</image_x_pixels_per_meter>
+      <image_y_pixels_per_meter>$yPixelsPerMeter</image_y_pixels_per_meter>
     </record>
   </DATA_PATIENT_PHOTO>
 </RootData>
