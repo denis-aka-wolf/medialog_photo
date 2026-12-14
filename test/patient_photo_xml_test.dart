@@ -25,7 +25,7 @@ void main() {
   });
 
   String elementFrom(String xml, String name) =>
-      RegExp('<$name>([\\\\s\\\\S]*?)</$name>').firstMatch(xml)!.group(1)!;
+      RegExp('<$name>([\\s\\S]*?)</$name>').firstMatch(xml)!.group(1)!;
 
   test('writes image payload in Base64, hex, decimal-byte and binary forms', () async {
     final result = await writePatientPhotoXml(
