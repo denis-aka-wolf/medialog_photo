@@ -472,16 +472,27 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       ),
       if (_cameras.isNotEmpty)
         SizedBox(
-          width: 260,
+          width: 240,
           child: DropdownButtonFormField<int>(
             isExpanded: true,
+            isDense: true,
             initialValue: _selectedCamera,
-            decoration: _decoration('Веб-камера'),
+            decoration: _decoration('Веб-камера').copyWith(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 7,
+              ),
+            ),
             items: List.generate(
               _cameras.length,
               (i) => DropdownMenuItem(
                 value: i,
-                child: Text(_cameras[i].name, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  _cameras[i].name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
             ),
             onChanged: _hasPhoto ? null : _selectCamera,
