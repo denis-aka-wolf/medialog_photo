@@ -458,6 +458,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Формат данных изображения'),
+          scrollable: true,
           content: SizedBox(
             width: 460,
             child: Column(
