@@ -149,7 +149,7 @@ class ImmediatePhotoSavingService extends PhotoSavingService {
   @override
   Future<PhotoSaveResult> save({
     required String directory,
-    required List<int> jpegBytes,
+    required List<int> bmpBytes,
     int? patientId,
   }) async {
     called = true;
