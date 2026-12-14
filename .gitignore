@@ -7,7 +7,7 @@ build/
 .flutter-plugins-dependencies
 .metadata
 
-windows/
+
 analysis_options.yaml
 pubspec.lock
 
