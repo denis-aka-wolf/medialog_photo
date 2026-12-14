@@ -108,12 +108,12 @@ class AppLogger {
     if (data != null && data.isNotEmpty) {
       buffer.write(' | ');
       buffer.write(
-        data.entries.map((entry) => '\${entry.key}=\${entry.value}').join(' | '),
+        data.entries.map((entry) => '${entry.key}=${entry.value}').join(' | '),
       );
     }
     if (error != null) buffer.write('\nException: $error');
     if (stackTrace != null) buffer.write('\nStackTrace:\n$stackTrace');
-    final line = '\${buffer.toString()}\n';
+    final line = '${buffer.toString()}\n';
 
     final file = _file;
     if (file == null) {
@@ -131,7 +131,7 @@ class AppLogger {
       } catch (writeError, writeStack) {
         // The native Windows runner maintains its own independent log, so a
         // Dart-side write failure does not erase the native crash trail.
-        stderr.writeln('Failed to write application log "\${file.path}": $writeError');
+        stderr.writeln('Failed to write application log "${file.path}": $writeError');
         stderr.writeln(writeStack);
         stderr.write(line);
       }
