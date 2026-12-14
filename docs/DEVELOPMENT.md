@@ -56,7 +56,7 @@ flutter run -d windows -- 12345 "C:\Medialog\Exchange"
 |---|---|
 | `lib/main.dart` | Точка входа, разбор аргументов, состояние интерфейса, пользовательский сценарий |
 | `lib/camera_service.dart` | Абстракции камеры, реализация через camera plugin, преобразование ошибок |
-| `lib/photo_workflow.dart` | Декодирование снимка, EXIF-ориентация, подготовка обработанного JPEG |
+| `lib/photo_workflow.dart` | Декодирование снимка, EXIF-ориентация, подготовка обработанного 24-битного BMP |
 | `lib/photo_processing.dart` | Алгоритм кадрирования к портретному соотношению 3:4 |
 | `lib/photo_saving.dart` | Запись XML с BMP Base64, очистка временного файла при ошибке |
 | `lib/patient_photo_xml.dart` | Проверка 24-битного BMP и формирование XML с Base64-транспортом BMP |
