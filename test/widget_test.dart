@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 import 'package:medialog_photo/camera_service.dart';
@@ -7,6 +9,45 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:medialog_photo/main.dart';
 
 void main() {
+  testWidgets('captures and saves JPEG plus patient XML', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final directory = await Directory.systemTemp.createTemp(
+      'medialog-photo-widget-',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+
+    await tester.pumpWidget(
+      MedialogPhotoApp(
+        launchConfig: AppLaunchConfig(
+          patientId: 42,
+          outputDirectory: directory.path,
+        ),
+        cameraGateway: FakeCameraGateway(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Сделать фото'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Фото и XML сохранены для пациента 42'),
+      findsOneWidget,
+    );
+
+    final files = await directory.list().toList();
+    expect(files, hasLength(2));
+    final xmlFile = files.whereType<File>().singleWhere(
+      (file) => file.path.endsWith('.xml'),
+    );
+    final xml = await xmlFile.readAsString();
+    expect(xml, contains('<PATIENTS_ID>42</PATIENTS_ID>'));
+    expect(xml, contains('<PHOTO_BLOB>'));
+  });
+
+
 
   testWidgets('captures a photo through the injected camera gateway', (
     tester,
