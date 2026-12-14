@@ -99,13 +99,20 @@ class _PluginCameraSession implements CameraSession {
   Future<void> dispose() => _controller.dispose();
 }
 
+/// Returns true only for camera errors that explicitly report denied access.
+bool isCameraAccessDenied(Object error) {
+  if (error is! plugin.CameraException) return false;
+  final code = error.code.toLowerCase().replaceAll('_', '').replaceAll('-', '');
+  return code.contains('denied') || code.contains('notauthorized');
+}
+
 /// Keeps the existing user-friendly permission message at the plugin boundary.
 String cameraErrorMessage(Object error) {
   if (error is StateError) {
     return error.message.toString();
   }
   if (error is plugin.CameraException) {
-    if (error.code.toLowerCase().contains('denied')) {
+    if (isCameraAccessDenied(error)) {
       return 'Нет доступа к камере. Проверьте разрешения Windows.';
     }
     return error.description ?? error.code;

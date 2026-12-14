@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<RootData>
+  <DATA_PATIENT_PHOTO>
+    <record>
+      <PATIENTS_ID>{{PATIENTS_ID}}</PATIENTS_ID>
+      <FOTO>{{FOTO_BASE64}}</FOTO>
+    </record>
+  </DATA_PATIENT_PHOTO>
+</RootData>

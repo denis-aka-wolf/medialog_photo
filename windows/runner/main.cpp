@@ -132,6 +132,12 @@ LONG WINAPI NativeVectoredExceptionHandler(EXCEPTION_POINTERS* exception) {
       exception != nullptr && exception->ExceptionRecord != nullptr
           ? exception->ExceptionRecord->ExceptionCode
           : 0;
+  // MSVC raises this first-chance exception to name threads. It is
+  // expected and handled by the runtime, so it is not useful crash telemetry.
+  if (code == 0x406D1388) {
+    return EXCEPTION_CONTINUE_SEARCH;
+  }
+
   wchar_t message[128]{};
   swprintf_s(message, L"VECTORED WINDOWS EXCEPTION: 0x%08lX", code);
   NativeLog(message);
