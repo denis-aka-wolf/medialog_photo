@@ -16,10 +16,12 @@ Future<void> _pumpFrames(WidgetTester tester, {int frames = 10}) async {
 void main() {
   testWidgets('captures and saves JPEG plus patient XML', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final directory = await Directory.systemTemp.createTemp(
-      'medialog-photo-widget-',
-    );
-    addTearDown(() => directory.delete(recursive: true));
+    final directory = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('medialog-photo-widget-'),
+    ))!;
+    addTearDown(() async {
+      await tester.runAsync(() => directory.delete(recursive: true));
+    });
 
     await tester.pumpWidget(
       MedialogPhotoApp(
@@ -35,19 +37,29 @@ void main() {
     await tester.tap(find.text('Сделать фото'));
     await _pumpFrames(tester);
     await tester.tap(find.text('Сохранить'));
-    await _pumpFrames(tester);
+
+    final files = await tester.runAsync(() async {
+      // File writes use real asynchronous I/O, outside the widget test's
+      // fake-async clock.
+      for (var attempt = 0; attempt < 50; attempt++) {
+        final current = await directory.list().toList();
+        if (current.length == 2) return current;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      return directory.list().toList();
+    });
+    await tester.pump();
 
     expect(
       find.textContaining('Фото и XML сохранены для пациента 42'),
       findsOneWidget,
     );
 
-    final files = await directory.list().toList();
     expect(files, hasLength(2));
-    final xmlFile = files.whereType<File>().singleWhere(
+    final xmlFile = files!.whereType<File>().singleWhere(
       (file) => file.path.endsWith('.xml'),
     );
-    final xml = await xmlFile.readAsString();
+    final xml = await tester.runAsync(() => xmlFile.readAsString());
     expect(xml, contains('<PATIENTS_ID>42</PATIENTS_ID>'));
     expect(xml, contains('<PHOTO_BLOB>'));
   });
