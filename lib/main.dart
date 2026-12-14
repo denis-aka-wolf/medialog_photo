@@ -478,9 +478,9 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
 
       if (mounted) {
         setState(() {
-          _message = result.xmlFile != null
-              ? 'Фото и XML сохранены для пациента ${widget.launchConfig.patientId}: ${result.jpegFile.path}'
-              : 'Сохранено: ${result.jpegFile.path}';
+          _message = widget.launchConfig.patientId != null
+              ? 'XML с фотографией сохранён для пациента ${widget.launchConfig.patientId}: ${result.xmlFile.path}'
+              : 'XML с фотографией сохранён: ${result.xmlFile.path}';
         });
       }
     } catch (e, stackTrace) {

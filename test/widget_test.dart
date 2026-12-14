@@ -15,7 +15,7 @@ Future<void> _pumpFrames(WidgetTester tester, {int frames = 10}) async {
 }
 
 void main() {
-  testWidgets('captures and reports successful JPEG plus patient XML save', (tester) async {
+  testWidgets('captures and reports successful XML-only save', (tester) async {
     SharedPreferences.setMockInitialValues({});
     const outputDirectory = 'test-output';
     final savingService = ImmediatePhotoSavingService();
@@ -46,10 +46,10 @@ void main() {
     expect(find.text('Каталог задан параметром запуска Medialog'), findsOneWidget);
     expect(find.text('Выбрать папку'), findsNothing);
     expect(
-      find.textContaining('Фото и XML сохранены для пациента 42'),
+      find.textContaining('XML с фотографией сохранён для пациента 42'),
       findsOneWidget,
     );
-    expect(find.textContaining('test-output/Photo_test.jpg'), findsOneWidget);
+    expect(find.textContaining('test-output/medialog_photo.xml'), findsOneWidget);
   });
 
   testWidgets('shows a useful error when no camera is available', (
@@ -155,10 +155,7 @@ class ImmediatePhotoSavingService extends PhotoSavingService {
     called = true;
     lastDirectory = directory;
     lastPatientId = patientId;
-    return PhotoSaveResult(
-      jpegFile: File('$directory/Photo_test.jpg'),
-      xmlFile: patientId == null ? null : File('$directory/Photo_test.xml'),
-    );
+    return PhotoSaveResult(xmlFile: File('$directory/medialog_photo.xml'));
   }
 }
 
