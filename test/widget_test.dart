@@ -7,6 +7,12 @@ import 'package:medialog_photo/camera_service.dart';
 import 'package:medialog_photo/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Future<void> _pumpFrames(WidgetTester tester, {int frames = 10}) async {
+  for (var frame = 0; frame < frames; frame++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   testWidgets('captures and saves JPEG plus patient XML', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -24,12 +30,12 @@ void main() {
         cameraGateway: FakeCameraGateway(),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
     await tester.tap(find.text('Сделать фото'));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
     await tester.tap(find.text('Сохранить'));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
     expect(
       find.textContaining('Фото и XML сохранены для пациента 42'),
@@ -56,7 +62,7 @@ void main() {
         cameraGateway: EmptyCameraGateway(),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
     expect(find.text('Веб-камера не найдена.'), findsOneWidget);
     expect(find.text('Повторить подключение'), findsOneWidget);
@@ -72,17 +78,17 @@ void main() {
         cameraGateway: FakeCameraGateway(),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
     expect(find.text('Тестовая камера'), findsOneWidget);
     await tester.tap(find.text('Сделать фото'));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
     expect(find.text('ФОТОГРАФИЯ'), findsOneWidget);
     expect(find.text('Переснять'), findsOneWidget);
 
     await tester.tap(find.text('Переснять'));
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester);
 
     expect(find.text('ПРЕДПРОСМОТР КАМЕРЫ'), findsOneWidget);
   });
