@@ -43,7 +43,7 @@ Future<void> main() async {
 
   await runZonedGuarded<Future<void>>(() async {
     await AppLogger.info('Application startup', {
-      'arguments': Platform.executableArguments.join(' '),
+      'argumentCount': Platform.executableArguments.length,
       'executable': Platform.resolvedExecutable,
     });
     await windowManager.ensureInitialized();
@@ -60,8 +60,8 @@ Future<void> main() async {
       await AppLogger.warning('Invalid launch arguments', {'error': launchConfig.error});
     }
     await AppLogger.info('Launch configuration parsed', {
-      'patientId': launchConfig.patientId,
-      'outputDirectory': launchConfig.outputDirectory,
+      'hasPatientId': launchConfig.patientId != null,
+      'hasOutputDirectory': launchConfig.outputDirectory != null,
       'medialogMode': launchConfig.isMedialogMode,
     });
     runApp(MedialogPhotoApp(launchConfig: launchConfig));
@@ -419,7 +419,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               'Pictures',
               'Medialog Photo',
             );
-      await AppLogger.info('Photo saving started', {'directory': targetDirectory, 'patientId': widget.launchConfig.patientId});
+      await AppLogger.info('Photo saving started', {'directory': targetDirectory, 'medialogMode': widget.launchConfig.isMedialogMode});
       final result = await _photoSavingService.save(
         directory: targetDirectory,
         patientId: widget.launchConfig.isMedialogMode
