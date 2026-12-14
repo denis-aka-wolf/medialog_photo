@@ -62,10 +62,12 @@ class MedialogPhotoApp extends StatefulWidget {
     super.key,
     required this.launchConfig,
     this.cameraGateway,
+    this.photoSavingService,
   });
 
   final AppLaunchConfig launchConfig;
   final CameraGateway? cameraGateway;
+  final PhotoSavingService? photoSavingService;
 
   @override
   State<MedialogPhotoApp> createState() => _MedialogPhotoAppState();
@@ -132,6 +134,7 @@ class _MedialogPhotoAppState extends State<MedialogPhotoApp> {
     home: CameraWorkspace(
       launchConfig: widget.launchConfig,
       cameraGateway: widget.cameraGateway,
+      photoSavingService: widget.photoSavingService,
       isDarkTheme: _themeMode == ThemeMode.dark,
       onThemeModeChanged: _setThemeMode,
       themeError: _themeError,
@@ -163,10 +166,12 @@ class CameraWorkspace extends StatefulWidget {
     required this.onThemeModeChanged,
     this.themeError,
     this.cameraGateway,
+    this.photoSavingService,
   });
 
   final AppLaunchConfig launchConfig;
   final CameraGateway? cameraGateway;
+  final PhotoSavingService? photoSavingService;
   final bool isDarkTheme;
   final Future<void> Function(ThemeMode mode) onThemeModeChanged;
   final String? themeError;
@@ -178,6 +183,7 @@ class CameraWorkspace extends StatefulWidget {
 class _CameraWorkspaceState extends State<CameraWorkspace> {
   CameraSession? _camera;
   late final CameraGateway _cameraGateway;
+  late final PhotoSavingService _photoSavingService;
   List<CameraDevice> _cameras = [];
   int _selectedCamera = 0;
   bool _busy = false;
@@ -200,6 +206,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     _directory = widget.launchConfig.outputDirectory ?? '';
     _message = widget.launchConfig.error;
     _cameraGateway = widget.cameraGateway ?? PluginCameraGateway();
+    _photoSavingService = widget.photoSavingService ?? PhotoSavingService();
     _loadCameras();
   }
 
@@ -350,7 +357,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               'Pictures',
               'Medialog Photo',
             );
-      final result = await PhotoSavingService().save(
+      final result = await _photoSavingService.save(
         directory: targetDirectory,
         patientId: widget.launchConfig.isMedialogMode
             ? widget.launchConfig.patientId
