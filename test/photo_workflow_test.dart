@@ -28,7 +28,7 @@ void main() {
   });
 
   group('encodeEditedPhoto', () {
-    test('encodes a decodable JPEG with unchanged dimensions by default', () {
+    test('encodes a decodable BMP with unchanged dimensions by default', () {
       final source = img.Image(width: 3, height: 4)
         ..setPixelRgb(1, 1, 100, 120, 140);
 
@@ -37,6 +37,7 @@ void main() {
 
       expect(bytes, isNotEmpty);
       expect(decoded, isNotNull);
+      expect(bytes.take(2), orderedEquals([0x42, 0x4D]));
       expect(decoded!.width, 3);
       expect(decoded.height, 4);
     });
