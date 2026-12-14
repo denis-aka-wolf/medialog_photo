@@ -22,7 +22,7 @@ void main() {
 
     await tester.pumpWidget(
       MedialogPhotoApp(
-        launchConfig: AppLaunchConfig(
+        launchConfig: const AppLaunchConfig(
           patientId: 42,
           outputDirectory: outputDirectory,
         ),
