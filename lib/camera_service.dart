@@ -28,27 +28,28 @@ abstract interface class CameraGateway {
 
 /// Production implementation backed by the camera plugin.
 class PluginCameraGateway implements CameraGateway {
-  const PluginCameraGateway();
+  PluginCameraGateway();
+
+  List<plugin.CameraDescription> _cameras = [];
 
   @override
   Future<List<CameraDevice>> availableDevices() async {
-    final cameras = await plugin.availableCameras();
+    _cameras = await plugin.availableCameras();
     return [
-      for (var index = 0; index < cameras.length; index++)
-        CameraDevice(id: '$index', name: cameras[index].name),
+      for (var index = 0; index < _cameras.length; index++)
+        CameraDevice(id: '$index', name: _cameras[index].name),
     ];
   }
 
   @override
   Future<CameraSession> open(CameraDevice device) async {
-    final cameras = await plugin.availableCameras();
     final index = int.tryParse(device.id);
-    if (index == null || index < 0 || index >= cameras.length) {
+    if (index == null || index < 0 || index >= _cameras.length) {
       throw StateError('Выбранная веб-камера больше недоступна.');
     }
 
     final controller = plugin.CameraController(
-      cameras[index],
+      _cameras[index],
       plugin.ResolutionPreset.veryHigh,
       enableAudio: false,
     );
