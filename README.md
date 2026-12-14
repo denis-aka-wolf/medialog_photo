@@ -56,7 +56,7 @@ flutter build windows --release
 
 `%USERPROFILE%\Pictures\Medialog Photo`
 
-Папку можно выбрать в интерфейсе. XML в автономном режиме не создаётся.
+Папку можно выбрать в интерфейсе. После сохранения создаётся `medialog_photo.xml`; без аргумента `PATIENTS_ID` элемент пациента в XML не добавляется.
 
 ### Режим интеграции с Medialog
 
