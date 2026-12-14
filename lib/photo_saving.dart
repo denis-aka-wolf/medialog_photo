@@ -5,7 +5,7 @@ import 'patient_photo_xml.dart';
 typedef PatientPhotoXmlWriter = Future<File> Function({
   required File destination,
   required int? patientId,
-  required List<int> jpegBytes,
+  required List<int> bmpBytes,
 });
 
 class PhotoSaveResult {
@@ -20,10 +20,10 @@ class PhotoSavingService {
 
   Future<PhotoSaveResult> save({
     required String directory,
-    required List<int> jpegBytes,
+    required List<int> bmpBytes,
     int? patientId,
   }) async {
-    if (jpegBytes.isEmpty) throw ArgumentError('JPEG data is empty.');
+    if (bmpBytes.isEmpty) throw ArgumentError('BMP data is empty.');
     if (patientId != null && patientId <= 0) {
       throw ArgumentError.value(patientId, 'patientId', 'Must be positive.');
     }
@@ -32,7 +32,7 @@ class PhotoSavingService {
     }
     await Directory(directory).create(recursive: true);
     final destination = File(p.join(directory, 'medialog_photo.xml'));
-    final saved = await _xmlWriter(destination: destination, patientId: patientId, jpegBytes: jpegBytes);
+    final saved = await _xmlWriter(destination: destination, patientId: patientId, bmpBytes: bmpBytes);
     return PhotoSaveResult(xmlFile: saved);
   }
 }
