@@ -398,8 +398,9 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
+      top: false,
       child: Padding(
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
         child: Column(
           children: [
             _header(),
@@ -429,7 +430,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       Expanded(
         child: DragToMoveArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: EdgeInsets.zero,
             child: Row(
               children: [
                 Container(
