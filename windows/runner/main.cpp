@@ -47,7 +47,7 @@ void EnsureLogDirectory() {
 
   // Resolve the directory containing this process executable. Do not use
   // LOCALAPPDATA, TEMP, or the current working directory for diagnostics.
-  std::vector<wchar_t> executable_path(32768, L'\\0');
+  std::vector<wchar_t> executable_path(32768, L'\0');
   const DWORD length = GetModuleFileNameW(
       nullptr, executable_path.data(),
       static_cast<DWORD>(executable_path.size()));
