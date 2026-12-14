@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 
-/// Writes diagnostic logs to a writable per-user directory.
+/// Writes diagnostic logs beside the application executable.
 ///
-/// Windows: %LOCALAPPDATA%\MedialogPhoto\logs\yyyy-MM-dd\medialog-photo.log
+/// Windows: <application directory>\\logs\\yyyy-MM-dd\\medialog-photo.log
 class AppLogger {
   AppLogger._();
 
@@ -19,55 +19,39 @@ class AppLogger {
     if (_initialized) return;
 
     final date = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final candidates = <String>[];
-    if (baseDirectory != null) {
-      candidates.add(baseDirectory);
-    } else {
-      final localAppData = Platform.environment['LOCALAPPDATA'];
-      if (localAppData != null && localAppData.isNotEmpty) {
-        candidates.add(p.join(localAppData, 'MedialogPhoto'));
-      }
-      candidates.add(p.dirname(Platform.resolvedExecutable));
+    final root = baseDirectory ?? p.dirname(Platform.resolvedExecutable);
+
+    try {
+      final directory = Directory(p.join(root, 'logs', date));
+      await directory.create(recursive: true);
+      final candidateFile =
+          File(p.join(directory.path, 'medialog-photo.log'));
+
+      // Probe the actual file, not just the directory. Directory creation
+      // alone does not guarantee that the process can append to the log.
+      await candidateFile.writeAsString(
+        '',
+        mode: FileMode.append,
+        flush: true,
+      );
+
+      _file = candidateFile;
+      _initialized = true;
+      await info('Logger initialized', {
+        'logFile': candidateFile.path,
+        'executable': Platform.resolvedExecutable,
+        'workingDirectory': Directory.current.path,
+        'operatingSystem': Platform.operatingSystem,
+        'operatingSystemVersion': Platform.operatingSystemVersion,
+        'locale': Platform.localeName,
+      });
+    } catch (error, stackTrace) {
+      stderr.writeln(
+        'FATAL: cannot initialize application log beside executable '
+        '"$root": $error',
+      );
+      stderr.writeln(stackTrace);
     }
-
-    Object? lastError;
-    StackTrace? lastStackTrace;
-    for (final root in candidates) {
-      try {
-        final directory = Directory(p.join(root, 'logs', date));
-        await directory.create(recursive: true);
-        final candidateFile =
-            File(p.join(directory.path, 'medialog-photo.log'));
-
-        // Probe the actual file, not just the directory. Directory creation
-        // alone does not guarantee that the process can append to the log.
-        await candidateFile.writeAsString(
-          '',
-          mode: FileMode.append,
-          flush: true,
-        );
-
-        _file = candidateFile;
-        _initialized = true;
-        await info('Logger initialized', {
-          'logFile': candidateFile.path,
-          'executable': Platform.resolvedExecutable,
-          'workingDirectory': Directory.current.path,
-          'operatingSystem': Platform.operatingSystem,
-          'operatingSystemVersion': Platform.operatingSystemVersion,
-          'locale': Platform.localeName,
-        });
-        return;
-      } catch (error, stackTrace) {
-        lastError = error;
-        lastStackTrace = stackTrace;
-        stderr.writeln('Cannot initialize log directory "$root": $error');
-      }
-    }
-
-    stderr.writeln('FATAL: no writable application log directory found.');
-    if (lastError != null) stderr.writeln('Last logging error: $lastError');
-    if (lastStackTrace != null) stderr.writeln(lastStackTrace);
   }
 
   static Future<void> debug(String message, [Map<String, Object?>? data]) =>
@@ -111,9 +95,9 @@ class AppLogger {
         data.entries.map((entry) => '${entry.key}=${entry.value}').join(' | '),
       );
     }
-    if (error != null) buffer.write('\nException: $error');
-    if (stackTrace != null) buffer.write('\nStackTrace:\n$stackTrace');
-    final line = '${buffer.toString()}\n';
+    if (error != null) buffer.write('\\nException: $error');
+    if (stackTrace != null) buffer.write('\\nStackTrace:\\n$stackTrace');
+    final line = '${buffer.toString()}\\n';
 
     final file = _file;
     if (file == null) {
@@ -129,9 +113,9 @@ class AppLogger {
           flush: true,
         );
       } catch (writeError, writeStack) {
-        // The native Windows runner maintains its own independent log, so a
-        // Dart-side write failure does not erase the native crash trail.
-        stderr.writeln('Failed to write application log "${file.path}": $writeError');
+        stderr.writeln(
+          'Failed to write application log "${file.path}": $writeError',
+        );
         stderr.writeln(writeStack);
         stderr.write(line);
       }
