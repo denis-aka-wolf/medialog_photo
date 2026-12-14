@@ -26,7 +26,6 @@ Uint8List encodeEditedPhoto({
   double brightness = 1,
   double contrast = 1,
   double saturation = 1,
-  int quality = 94,
 }) {
   final adjusted = img.adjustColor(
     source.clone(),
