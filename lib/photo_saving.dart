@@ -8,7 +8,6 @@ typedef PatientPhotoXmlWriter = Future<File> Function({
   required File destination,
   required int? patientId,
   required List<int> bmpBytes,
-  required XmlPhotoPayloadFormat payloadFormat,
 });
 
 class PhotoSaveResult {
@@ -27,7 +26,6 @@ class PhotoSavingService {
     required String directory,
     required List<int> bmpBytes,
     int? patientId,
-    XmlPhotoPayloadFormat payloadFormat = XmlPhotoPayloadFormat.bmpBase64,
   }) async {
     if (bmpBytes.isEmpty) throw ArgumentError('BMP data is empty.');
     validateBmpBytes(bmpBytes);
@@ -44,7 +42,6 @@ class PhotoSavingService {
       destination: destination,
       patientId: patientId,
       bmpBytes: bmpBytes,
-      payloadFormat: payloadFormat,
     );
     return PhotoSaveResult(xmlFile: saved);
   }
