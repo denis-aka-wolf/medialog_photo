@@ -54,8 +54,13 @@ class PluginCameraGateway implements CameraGateway {
       enableAudio: false,
     );
     final session = _PluginCameraSession(controller);
-    await controller.initialize();
-    return session;
+    try {
+      await controller.initialize();
+      return session;
+    } catch (_) {
+      await session.dispose();
+      rethrow;
+    }
   }
 }
 
