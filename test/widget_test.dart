@@ -48,7 +48,8 @@ void main() {
       }
       return directory.list().toList();
     });
-    await tester.pump();
+    // Let the save Future finish its UI continuation after real file I/O.
+    await _pumpFrames(tester);
 
     expect(
       find.textContaining('Фото и XML сохранены для пациента 42'),
