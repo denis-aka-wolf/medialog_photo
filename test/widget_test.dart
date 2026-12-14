@@ -51,9 +51,14 @@ void main() {
     // Let the save Future finish its UI continuation after real file I/O.
     await _pumpFrames(tester);
 
+    final visibleTexts = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((widget) => widget.data ?? widget.textSpan?.toPlainText() ?? '')
+        .toList();
     expect(
       find.textContaining('Фото и XML сохранены для пациента 42'),
       findsOneWidget,
+      reason: 'Visible UI texts after save: $visibleTexts',
     );
 
     expect(files, hasLength(2));
