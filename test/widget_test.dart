@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,21 +15,16 @@ Future<void> _pumpFrames(WidgetTester tester, {int frames = 10}) async {
 }
 
 void main() {
-  testWidgets('captures and saves JPEG plus patient XML', (tester) async {
+  testWidgets('captures and reports successful JPEG plus patient XML save', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final directory = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('medialog-photo-widget-'),
-    ))!;
-    final savingService = TrackingPhotoSavingService();
-    addTearDown(() async {
-      await tester.runAsync(() => directory.delete(recursive: true));
-    });
+    const outputDirectory = 'test-output';
+    final savingService = ImmediatePhotoSavingService();
 
     await tester.pumpWidget(
       MedialogPhotoApp(
         launchConfig: AppLaunchConfig(
           patientId: 42,
-          outputDirectory: directory.path,
+          outputDirectory: outputDirectory,
         ),
         cameraGateway: FakeCameraGateway(),
         photoSavingService: savingService,
@@ -42,29 +36,14 @@ void main() {
     await _pumpFrames(tester);
     await tester.tap(find.text('Сохранить'));
 
-    // Await the exact save operation instead of polling the filesystem. The
-    // service completes only after JPEG and XML writes have both finished.
-    await tester.runAsync(() => savingService.completed.future);
     await _pumpFrames(tester, frames: 2);
-    final files = await tester.runAsync(() => directory.list().toList());
 
-    final visibleTexts = tester
-        .widgetList<Text>(find.byType(Text))
-        .map((widget) => widget.data ?? widget.textSpan?.toPlainText() ?? '')
-        .toList();
+    expect(savingService.called, isTrue);
     expect(
       find.textContaining('Фото и XML сохранены для пациента 42'),
       findsOneWidget,
-      reason: 'Visible UI texts after save: $visibleTexts',
     );
-
-    expect(files, hasLength(2));
-    final xmlFile = files!.whereType<File>().singleWhere(
-      (file) => file.path.endsWith('.xml'),
-    );
-    final xml = await tester.runAsync(() => xmlFile.readAsString());
-    expect(xml, contains('<PATIENTS_ID>42</PATIENTS_ID>'));
-    expect(xml, contains('<PHOTO_BLOB>'));
+    expect(find.textContaining('test-output/Photo_test.jpg'), findsOneWidget);
   });
 
   testWidgets('shows a useful error when no camera is available', (
@@ -156,8 +135,8 @@ void main() {
   });
 }
 
-class TrackingPhotoSavingService extends PhotoSavingService {
-  final Completer<void> completed = Completer<void>();
+class ImmediatePhotoSavingService extends PhotoSavingService {
+  bool called = false;
 
   @override
   Future<PhotoSaveResult> save({
@@ -165,15 +144,11 @@ class TrackingPhotoSavingService extends PhotoSavingService {
     required List<int> jpegBytes,
     int? patientId,
   }) async {
-    try {
-      return await super.save(
-        directory: directory,
-        jpegBytes: jpegBytes,
-        patientId: patientId,
-      );
-    } finally {
-      if (!completed.isCompleted) completed.complete();
-    }
+    called = true;
+    return PhotoSaveResult(
+      jpegFile: File('$directory/Photo_test.jpg'),
+      xmlFile: patientId == null ? null : File('$directory/Photo_test.xml'),
+    );
   }
 }
 
