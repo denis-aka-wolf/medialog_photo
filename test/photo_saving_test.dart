@@ -23,23 +23,30 @@ void main() {
     }
   });
 
-  test('saves only medialog_photo.xml with embedded BMP Base64 payload', () async {
+  test('saves XML and SQL update script for a patient', () async {
     final result = await PhotoSavingService().save(
       directory: tempDirectory.path,
       patientId: 12345,
       bmpBytes: bmpBytes,
     );
     expect(result.xmlFile.path, endsWith('medialog_photo.xml'));
+    expect(result.sqlFile?.path, endsWith('medialog_photo.sql'));
+
     final xml = await result.xmlFile.readAsString();
     expect(xml, contains('<PATIENTS_ID>12345</PATIENTS_ID>'));
     final payload = RegExp(r'<data_image>([^<]+)</data_image>').firstMatch(xml)!.group(1)!;
     expect(base64Decode(payload), orderedEquals(bmpBytes));
+
+    final sql = await result.sqlFile!.readAsString();
+    expect(sql, contains('UPDATE DATA_PATIENT_PHOTO'));
+    expect(sql, contains('WHERE PATIENTS_ID = 12345;'));
+    expect(sql, isNot(contains('INSERT')));
+
     final entries = await tempDirectory.list().toList();
-    expect(entries, hasLength(1));
-    expect(entries.single.path, result.xmlFile.path);
+    expect(entries, hasLength(2));
   });
 
-  test('overwrites the same XML file on subsequent saves', () async {
+  test('overwrites both output files on subsequent saves', () async {
     final service = PhotoSavingService();
     final first = await service.save(
       directory: tempDirectory.path,
@@ -52,13 +59,17 @@ void main() {
       bmpBytes: bmpBytes,
     );
     expect(first.xmlFile.path, second.xmlFile.path);
+    expect(first.sqlFile?.path, second.sqlFile?.path);
     final xml = await second.xmlFile.readAsString();
+    final sql = await second.sqlFile!.readAsString();
     expect(xml, contains('<PATIENTS_ID>20</PATIENTS_ID>'));
     expect(xml, isNot(contains('<PATIENTS_ID>10</PATIENTS_ID>')));
-    expect(await tempDirectory.list().length, 1);
+    expect(sql, contains('WHERE PATIENTS_ID = 20;'));
+    expect(sql, isNot(contains('WHERE PATIENTS_ID = 10;')));
+    expect(await tempDirectory.list().length, 2);
   });
 
-  test('saves XML without patient ID in standalone mode', () async {
+  test('saves only XML without patient ID in standalone mode', () async {
     final result = await PhotoSavingService().save(
       directory: tempDirectory.path,
       bmpBytes: bmpBytes,
@@ -66,6 +77,7 @@ void main() {
     final xml = await result.xmlFile.readAsString();
     expect(xml, contains('<data_image>'));
     expect(xml, isNot(contains('<PATIENTS_ID>')));
+    expect(result.sqlFile, isNull);
     expect(await tempDirectory.list().length, 1);
   });
 
@@ -94,10 +106,13 @@ void main() {
     final nested = Directory('${tempDirectory.path}/каталог с пробелами/фото');
     final result = await PhotoSavingService().save(
       directory: nested.path,
+      patientId: 12345,
       bmpBytes: bmpBytes,
     );
     expect(await nested.exists(), isTrue);
     expect(await result.xmlFile.exists(), isTrue);
+    expect(await result.sqlFile!.exists(), isTrue);
     expect(result.xmlFile.path, endsWith('medialog_photo.xml'));
+    expect(result.sqlFile!.path, endsWith('medialog_photo.sql'));
   });
 }
