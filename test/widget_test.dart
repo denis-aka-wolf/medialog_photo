@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,7 @@ void main() {
     final directory = (await tester.runAsync(
       () => Directory.systemTemp.createTemp('medialog-photo-widget-'),
     ))!;
+    final savingService = TrackingPhotoSavingService();
     addTearDown(() async {
       await tester.runAsync(() => directory.delete(recursive: true));
     });
@@ -30,6 +32,7 @@ void main() {
           outputDirectory: directory.path,
         ),
         cameraGateway: FakeCameraGateway(),
+        photoSavingService: savingService,
       ),
     );
     await _pumpFrames(tester);
@@ -38,22 +41,11 @@ void main() {
     await _pumpFrames(tester);
     await tester.tap(find.text('Сохранить'));
 
-    final files = await tester.runAsync(() async {
-      // File writes use real asynchronous I/O, outside the widget test's
-      // fake-async clock.
-      for (var attempt = 0; attempt < 50; attempt++) {
-        final current = await directory.list().toList();
-        final names = current.whereType<File>().map((file) => file.path).toList();
-        final hasJpeg = names.any((name) => name.endsWith('.jpg'));
-        final hasXml = names.any((name) => name.endsWith('.xml'));
-        if (current.length == 2 && hasJpeg && hasXml) return current;
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-      return directory.list().toList();
-    });
-    // Wait until the temporary XML file has been renamed to its final .xml name,
-    // then allow the save handler to update the interface.
-    await _pumpFrames(tester, frames: 20);
+    // Await the exact save operation instead of polling the filesystem. The
+    // service completes only after JPEG and XML writes have both finished.
+    await tester.runAsync(() => savingService.completed.future);
+    await _pumpFrames(tester, frames: 2);
+    final files = await tester.runAsync(() => directory.list().toList());
 
     final visibleTexts = tester
         .widgetList<Text>(find.byType(Text))
@@ -161,6 +153,27 @@ void main() {
       Brightness.dark,
     );
   });
+}
+
+class TrackingPhotoSavingService extends PhotoSavingService {
+  final Completer<void> completed = Completer<void>();
+
+  @override
+  Future<PhotoSaveResult> save({
+    required String directory,
+    required List<int> jpegBytes,
+    int? patientId,
+  }) async {
+    try {
+      return await super.save(
+        directory: directory,
+        jpegBytes: jpegBytes,
+        patientId: patientId,
+      );
+    } finally {
+      if (!completed.isCompleted) completed.complete();
+    }
+  }
 }
 
 class FakeCameraGateway implements CameraGateway {
