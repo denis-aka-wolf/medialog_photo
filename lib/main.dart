@@ -19,29 +19,30 @@ import 'photo_saving.dart';
 const _darkThemePreferenceKey = 'darkThemeEnabled';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
   await AppLogger.initialize();
 
-  FlutterError.onError = (details) {
-    FlutterError.presentError(details);
-    unawaited(AppLogger.fatal(
-      'Uncaught Flutter framework error',
-      error: details.exception,
-      stackTrace: details.stack,
-      data: {'library': details.library, 'context': details.context?.toString()},
-    ));
-  };
-
-  ui.PlatformDispatcher.instance.onError = (error, stackTrace) {
-    unawaited(AppLogger.fatal(
-      'Uncaught platform error',
-      error: error,
-      stackTrace: stackTrace,
-    ));
-    return true;
-  };
-
   await runZonedGuarded<Future<void>>(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+
+    FlutterError.onError = (details) {
+      FlutterError.presentError(details);
+      unawaited(AppLogger.fatal(
+        'Uncaught Flutter framework error',
+        error: details.exception,
+        stackTrace: details.stack,
+        data: {'library': details.library, 'context': details.context?.toString()},
+      ));
+    };
+
+    ui.PlatformDispatcher.instance.onError = (error, stackTrace) {
+      unawaited(AppLogger.fatal(
+        'Uncaught platform error',
+        error: error,
+        stackTrace: stackTrace,
+      ));
+      return true;
+    };
+
     await AppLogger.info('Application startup', {
       'argumentCount': Platform.executableArguments.length,
       'executable': Platform.resolvedExecutable,
