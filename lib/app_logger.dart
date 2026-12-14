@@ -17,15 +17,20 @@ class AppLogger {
   static Future<void> initialize({String? baseDirectory}) async {
     if (_initialized) return;
     try {
-      final root = baseDirectory ??
-          p.dirname(Platform.resolvedExecutable);
-      final now = DateTime.now();
-      final dateDirectory = p.join(
-        root,
-        'logs',
-        DateFormat('yyyy-MM-dd').format(now),
-      );
-      await Directory(dateDirectory).create(recursive: true);
+      final root = baseDirectory ?? p.dirname(Platform.resolvedExecutable);
+      final date = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      var dateDirectory = p.join(root, 'logs', date);
+      try {
+        await Directory(dateDirectory).create(recursive: true);
+      } catch (primaryError) {
+        final localAppData = Platform.environment['LOCALAPPDATA'];
+        if (baseDirectory != null || localAppData == null || localAppData.isEmpty) {
+          rethrow;
+        }
+        dateDirectory = p.join(localAppData, 'MedialogPhoto', 'logs', date);
+        await Directory(dateDirectory).create(recursive: true);
+        stderr.writeln('Application directory is not writable; using $dateDirectory. Cause: $primaryError');
+      }
       _file = File(p.join(dateDirectory, 'medialog-photo.log'));
       _initialized = true;
       await info('Logger initialized', {
