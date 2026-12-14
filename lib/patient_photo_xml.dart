@@ -4,13 +4,13 @@ import 'dart:io';
 Future<File> writePatientPhotoXml({
   required File destination,
   required int? patientId,
-  required List<int> jpegBytes,
+  required List<int> bmpBytes,
 }) async {
   if (patientId != null && patientId <= 0) {
     throw ArgumentError.value(patientId, 'patientId', 'Must be positive.');
   }
-  if (jpegBytes.isEmpty) throw ArgumentError('JPEG data is empty.');
-  final encodedPhoto = base64Encode(jpegBytes);
+  if (bmpBytes.isEmpty) throw ArgumentError('BMP data is empty.');
+  final encodedPhoto = base64Encode(bmpBytes);
   final patientIdElement = patientId == null ? '' : '      <PATIENTS_ID>$patientId</PATIENTS_ID>\n';
   final xml = '''<?xml version="1.0" encoding="windows-1251"?>
 <RootData>
