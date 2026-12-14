@@ -22,11 +22,7 @@ void main() {
 }
 
 class AppLaunchConfig {
-  const AppLaunchConfig({
-    this.patientId,
-    this.outputDirectory,
-    this.error,
-  });
+  const AppLaunchConfig({this.patientId, this.outputDirectory, this.error});
 
   final int? patientId;
   final String? outputDirectory;
@@ -44,24 +40,24 @@ class AppLaunchConfig {
 
     final patientIdText = arguments[0].trim();
     final patientId = int.tryParse(patientIdText);
-    final isDigitsOnly = patientIdText.isNotEmpty &&
+    final isDigitsOnly =
+        patientIdText.isNotEmpty &&
         patientIdText.codeUnits.every((code) => code >= 48 && code <= 57);
     final directory = arguments[1].trim();
     if (!isDigitsOnly || patientId == null || patientId <= 0) {
       return const AppLaunchConfig(
-        error: 'Первый параметр должен быть положительным числовым PATIENTS_ID.',
+        error:
+            'Первый параметр должен быть положительным числовым PATIENTS_ID.',
       );
     }
     if (directory.isEmpty) {
       return const AppLaunchConfig(error: 'Не указан каталог для сохранения.');
     }
 
-    return AppLaunchConfig(
-      patientId: patientId,
-      outputDirectory: directory,
-    );
+    return AppLaunchConfig(patientId: patientId, outputDirectory: directory);
   }
 }
+
 class MedialogPhotoApp extends StatefulWidget {
   const MedialogPhotoApp({super.key, required this.launchConfig});
 
@@ -375,8 +371,10 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
           jpegBytes: jpegBytes,
         );
         if (mounted) {
-          setState(() => _message =
-              'Фото и XML сохранены для пациента ${widget.launchConfig.patientId}: ${jpegFile!.path}');
+          setState(
+            () => _message =
+                'Фото и XML сохранены для пациента ${widget.launchConfig.patientId}: ${jpegFile!.path}',
+          );
         }
       } else if (mounted) {
         setState(() => _message = 'Сохранено: ${jpegFile!.path}');

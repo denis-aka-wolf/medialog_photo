@@ -19,7 +19,8 @@ Future<File> writePatientPhotoXml({
   }
 
   final encodedPhoto = base64Encode(jpegBytes);
-  final xml = '''<?xml version="1.0" encoding="windows-1251"?>
+  final xml =
+      '''<?xml version="1.0" encoding="windows-1251"?>
 <RootData>
   <DATA_PATIENT_PHOTO>
     <record>
