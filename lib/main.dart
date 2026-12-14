@@ -44,7 +44,7 @@ Future<void> main(List<String> arguments) async {
     };
 
     await AppLogger.info('Application startup', {
-      'argumentCount': Platform.executableArguments.length,
+      'argumentCount': arguments.length,
       'executable': Platform.resolvedExecutable,
     });
     await windowManager.ensureInitialized();
