@@ -86,6 +86,59 @@ void NativeLog(const std::wstring& message) {
   CloseHandle(file);
 }
 
+LONG g_crash_dump_written = 0;
+
+void WriteCrashDump(EXCEPTION_POINTERS* exception) {
+  if (exception == nullptr ||
+      InterlockedCompareExchange(&g_crash_dump_written, 1, 0) != 0) {
+    return;
+  }
+
+  EnsureLogDirectory();
+  if (g_log_directory.empty()) {
+    NativeLog(L"Crash minidump unavailable: log directory is unavailable.");
+    return;
+  }
+
+  SYSTEMTIME time{};
+  GetLocalTime(&time);
+  wchar_t filename[96]{};
+  swprintf_s(filename, L"crash-%04u%02u%02u-%02u%02u%02u-%03u.dmp",
+             time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute,
+             time.wSecond, time.wMilliseconds);
+  const auto dump_path =
+      (std::filesystem::path(g_log_directory) / filename).wstring();
+  HANDLE dump = CreateFileW(dump_path.c_str(), GENERIC_WRITE, 0, nullptr,
+                            CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (dump == INVALID_HANDLE_VALUE) {
+    NativeLog(L"Could not create crash minidump.");
+    return;
+  }
+
+  MINIDUMP_EXCEPTION_INFORMATION info{};
+  info.ThreadId = GetCurrentThreadId();
+  info.ExceptionPointers = exception;
+  info.ClientPointers = FALSE;
+  const BOOL written = MiniDumpWriteDump(
+      GetCurrentProcess(), GetCurrentProcessId(), dump,
+      MiniDumpWithThreadInfo, &info, nullptr, nullptr);
+  CloseHandle(dump);
+  NativeLog(written ? L"Crash minidump written."
+                    : L"MiniDumpWriteDump failed.");
+}
+
+LONG WINAPI NativeVectoredExceptionHandler(EXCEPTION_POINTERS* exception) {
+  const DWORD code =
+      exception != nullptr && exception->ExceptionRecord != nullptr
+          ? exception->ExceptionRecord->ExceptionCode
+          : 0;
+  wchar_t message[128]{};
+  swprintf_s(message, L"VECTORED WINDOWS EXCEPTION: 0x%08lX", code);
+  NativeLog(message);
+  WriteCrashDump(exception);
+  return EXCEPTION_CONTINUE_SEARCH;
+}
+
 LONG WINAPI NativeCrashHandler(EXCEPTION_POINTERS* exception) {
   const DWORD code =
       exception != nullptr && exception->ExceptionRecord != nullptr
@@ -94,32 +147,7 @@ LONG WINAPI NativeCrashHandler(EXCEPTION_POINTERS* exception) {
   wchar_t message[128]{};
   swprintf_s(message, L"UNHANDLED WINDOWS EXCEPTION: 0x%08lX", code);
   NativeLog(message);
-
-  EnsureLogDirectory();
-  if (!g_log_directory.empty() && exception != nullptr) {
-    SYSTEMTIME time{};
-    GetLocalTime(&time);
-    wchar_t filename[96]{};
-    swprintf_s(filename, L"crash-%04u%02u%02u-%02u%02u%02u.dmp",
-               time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute,
-               time.wSecond);
-    const auto dump_path =
-        (std::filesystem::path(g_log_directory) / filename).wstring();
-    HANDLE dump = CreateFileW(dump_path.c_str(), GENERIC_WRITE, 0, nullptr,
-                              CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (dump != INVALID_HANDLE_VALUE) {
-      MINIDUMP_EXCEPTION_INFORMATION info{};
-      info.ThreadId = GetCurrentThreadId();
-      info.ExceptionPointers = exception;
-      info.ClientPointers = FALSE;
-      MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(),
-                        dump, MiniDumpWithThreadInfo, &info, nullptr, nullptr);
-      CloseHandle(dump);
-      NativeLog(L"Crash minidump written.");
-    } else {
-      NativeLog(L"Could not create crash minidump.");
-    }
-  }
+  WriteCrashDump(exception);
   return EXCEPTION_EXECUTE_HANDLER;
 }
 
@@ -153,6 +181,7 @@ void SignalHandler(int signal) {
 void InstallNativeDiagnostics() {
   EnsureLogDirectory();
   SetUnhandledExceptionFilter(NativeCrashHandler);
+  AddVectoredExceptionHandler(1, NativeVectoredExceptionHandler);
   _set_invalid_parameter_handler(InvalidParameterHandler);
   _set_purecall_handler(PureCallHandler);
   std::set_terminate(TerminateHandler);
@@ -201,6 +230,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // Flutter or a native plugin may replace the process exception filter.
   // Reinstall ours after engine/window initialization.
   SetUnhandledExceptionFilter(NativeCrashHandler);
+  AddVectoredExceptionHandler(1, NativeVectoredExceptionHandler);
   NativeLog(L"Flutter window created; entering Windows message loop.");
 
   ::MSG msg;
