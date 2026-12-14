@@ -17,7 +17,7 @@ img.Image decodeCapturedPhoto(List<int> bytes) {
   return cropToPortrait34(oriented);
 }
 
-/// Applies the current adjustments to a copy and encodes the result as JPEG.
+/// Applies the current adjustments to a copy and encodes the result as BMP.
 ///
 /// The source image is never modified. Adjustment values use the same 0..2
 /// range as the UI sliders, where 1.0 means no change.
@@ -34,5 +34,5 @@ Uint8List encodeEditedPhoto({
     contrast: contrast,
     saturation: saturation,
   );
-  return img.encodeJpg(adjusted, quality: quality);
+  return img.encodeBmp(adjusted);
 }
