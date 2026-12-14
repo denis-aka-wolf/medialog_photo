@@ -230,7 +230,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // Flutter or a native plugin may replace the process exception filter.
   // Reinstall ours after engine/window initialization.
   SetUnhandledExceptionFilter(NativeCrashHandler);
-  AddVectoredExceptionHandler(1, NativeVectoredExceptionHandler);
   NativeLog(L"Flutter window created; entering Windows message loop.");
 
   ::MSG msg;
