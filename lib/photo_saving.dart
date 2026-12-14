@@ -8,7 +8,7 @@ typedef PatientPhotoXmlWriter = Future<File> Function({
   required File destination,
   required int? patientId,
   required List<int> bmpBytes,
-  XmlPhotoPayloadFormat payloadFormat,
+  required XmlPhotoPayloadFormat payloadFormat,
 });
 
 class PhotoSaveResult {
