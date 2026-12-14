@@ -46,11 +46,9 @@ void validateBmpBytes(List<int> bytes) {
   }
 }
 
-/// Writes one BMP image to XML in Base64, hexadecimal and decimal-byte forms.
-///
-/// The primary data_image element retains the original Base64 representation.
-/// XML 1.0 cannot contain arbitrary binary bytes in a text node, so the byte
-/// representation is a comma-separated decimal list, not a raw binary node.
+/// Writes one BMP image to XML in Base64, hexadecimal, decimal-byte and
+/// binary-text forms. The binary form is a string of 8-bit groups, not raw
+/// binary data. XML 1.0 text nodes cannot contain arbitrary binary bytes.
 Future<File> writePatientPhotoXml({
   required File destination,
   required int? patientId,
@@ -70,6 +68,9 @@ Future<File> writePatientPhotoXml({
       .join()
       .toUpperCase();
   final payloadDecimal = bytes.join(',');
+  final payloadBinary = bytes
+      .map((byte) => byte.toRadixString(2).padLeft(8, '0'))
+      .join();
   final width = data.getInt32(18, Endian.little);
   final signedHeight = data.getInt32(22, Endian.little);
   final height = signedHeight.abs();
@@ -91,6 +92,9 @@ Future<File> writePatientPhotoXml({
     <record>
 $patientIdElement      <data_image>$payloadBase64</data_image>
       <data_image_base64>$payloadBase64</data_image_base64>
+      <data_image_hex>$payloadHex</data_image_hex>
+      <data_image_byte>$payloadDecimal</data_image_byte>
+      <data_image_binary>$payloadBinary</data_image_binary>
       <data_image_bmp_hex>$payloadHex</data_image_bmp_hex>
       <data_image_bmp_byte>$payloadDecimal</data_image_bmp_byte>
       <image_width>$width</image_width>
