@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:medialog_photo/camera_service.dart';
 import 'package:medialog_photo/main.dart';
+import 'package:medialog_photo/photo_saving.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpFrames(WidgetTester tester, {int frames = 10}) async {
