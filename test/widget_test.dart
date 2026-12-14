@@ -39,6 +39,12 @@ void main() {
     await _pumpFrames(tester, frames: 2);
 
     expect(savingService.called, isTrue);
+    expect(savingService.lastDirectory, outputDirectory);
+    expect(savingService.lastPatientId, 42);
+    expect(find.text('PATIENTS_ID'), findsOneWidget);
+    expect(find.text('42'), findsOneWidget);
+    expect(find.text('Каталог задан параметром запуска Medialog'), findsOneWidget);
+    expect(find.text('Выбрать папку'), findsNothing);
     expect(
       find.textContaining('Фото и XML сохранены для пациента 42'),
       findsOneWidget,
@@ -137,6 +143,8 @@ void main() {
 
 class ImmediatePhotoSavingService extends PhotoSavingService {
   bool called = false;
+  String? lastDirectory;
+  int? lastPatientId;
 
   @override
   Future<PhotoSaveResult> save({
@@ -145,6 +153,8 @@ class ImmediatePhotoSavingService extends PhotoSavingService {
     int? patientId,
   }) async {
     called = true;
+    lastDirectory = directory;
+    lastPatientId = patientId;
     return PhotoSaveResult(
       jpegFile: File('$directory/Photo_test.jpg'),
       xmlFile: patientId == null ? null : File('$directory/Photo_test.xml'),

@@ -34,11 +34,13 @@ void main() {
       expect(config.isMedialogMode, isTrue);
     });
 
-    test('rejects a missing patient ID or directory', () {
+    test('accepts a patient ID without an explicit directory', () {
       final config = AppLaunchConfig.parse(['12345']);
 
-      expect(config.isMedialogMode, isFalse);
-      expect(config.error, isNotNull);
+      expect(config.patientId, 12345);
+      expect(config.outputDirectory, isNull);
+      expect(config.isMedialogMode, isTrue);
+      expect(config.error, isNull);
     });
 
     test('rejects zero, negative, non-numeric and signed patient IDs', () {
