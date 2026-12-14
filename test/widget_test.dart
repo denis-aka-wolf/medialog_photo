@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:image/image.dart' as img;
+import 'package:medialog_photo/camera_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,7 +14,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
 
-    await tester.pumpWidget(const MedialogPhotoApp(launchConfig: AppLaunchConfig()));
+    await tester.pumpWidget(MedialogPhotoApp(launchConfig: const AppLaunchConfig(), cameraGateway: FakeCameraGateway()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -41,4 +45,47 @@ void main() {
       Brightness.dark,
     );
   });
+}
+
+
+class FakeCameraGateway implements CameraGateway {
+  @override
+  Future<List<CameraDevice>> availableDevices() async => const [
+    CameraDevice(id: 'fake-0', name: 'Тестовая камера'),
+  ];
+
+  @override
+  Future<CameraSession> open(CameraDevice device) async =>
+      FakeCameraSession(_testJpeg());
+}
+
+class FakeCameraSession implements CameraSession {
+  FakeCameraSession(this.bytes);
+
+  final List<int> bytes;
+
+  @override
+  bool get isInitialized => true;
+
+  @override
+  double get aspectRatio => 4 / 3;
+
+  @override
+  Widget buildPreview() => const ColoredBox(color: Color(0xFF202830));
+
+  @override
+  Future<List<int>> capture() async => bytes;
+
+  @override
+  Future<void> dispose() async {}
+}
+
+List<int> _testJpeg() {
+  final image = img.Image(width: 8, height: 8);
+  for (var y = 0; y < image.height; y++) {
+    for (var x = 0; x < image.width; x++) {
+      image.setPixelRgb(x, y, 90, 110, 130);
+    }
+  }
+  return img.encodeJpg(image);
 }
