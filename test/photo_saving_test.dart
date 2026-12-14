@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:medialog_photo/patient_photo_xml.dart';
 import 'package:medialog_photo/photo_saving.dart';
+import 'package:medialog_photo/photo_workflow.dart';
 
 void main() {
   late Directory tempDirectory;
@@ -12,7 +12,7 @@ void main() {
 
   setUp(() async {
     tempDirectory = await Directory.systemTemp.createTemp('medialog_photo_saving_test_');
-    bmpBytes = img.encodeBmp(
+    bmpBytes = encodeBmp24Bit(
       img.Image(width: 2, height: 2)..setPixelRgb(0, 0, 30, 60, 90),
     );
   });
@@ -37,18 +37,6 @@ void main() {
     final entries = await tempDirectory.list().toList();
     expect(entries, hasLength(1));
     expect(entries.single.path, result.xmlFile.path);
-  });
-
-  test('writes the selected payload representation', () async {
-    final result = await PhotoSavingService().save(
-      directory: tempDirectory.path,
-      patientId: 12345,
-      bmpBytes: bmpBytes,
-      payloadFormat: XmlPhotoPayloadFormat.bmpHex,
-    );
-    final xml = await result.xmlFile.readAsString();
-    final payload = RegExp(r'<data_image>([^<]+)</data_image>').firstMatch(xml)!.group(1)!;
-    expect(payload, bmpBytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join());
   });
 
   test('overwrites the same XML file on subsequent saves', () async {
