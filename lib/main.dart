@@ -8,6 +8,7 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/legacy.dart';
+import 'package:window_manager/window_manager.dart' show DragToMoveArea;
 
 import 'camera_service.dart';
 import 'photo_workflow.dart';
