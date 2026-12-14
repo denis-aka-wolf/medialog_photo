@@ -8,7 +8,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:medialog_photo/main.dart';
 
-void main() {
+void main() {\n
+  testWidgets('captures a photo through the injected camera gateway', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MedialogPhotoApp(
+        launchConfig: const AppLaunchConfig(),
+        cameraGateway: FakeCameraGateway(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Тестовая камера'), findsOneWidget);
+    await tester.tap(find.text('Сделать фото'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ФОТОГРАФИЯ'), findsOneWidget);
+    expect(find.text('Переснять'), findsOneWidget);
+
+    await tester.tap(find.text('Переснять'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ПРЕДПРОСМОТР КАМЕРЫ'), findsOneWidget);
+  });
+
+
   testWidgets('defaults to light and restores the selected theme', (
     tester,
   ) async {
