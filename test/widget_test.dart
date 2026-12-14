@@ -49,6 +49,22 @@ void main() {
 
 
 
+  testWidgets('shows a useful error when no camera is available', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      MedialogPhotoApp(
+        launchConfig: const AppLaunchConfig(),
+        cameraGateway: EmptyCameraGateway(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Веб-камера не найдена.'), findsOneWidget);
+    expect(find.text('Повторить подключение'), findsOneWidget);
+  });
+
   testWidgets('captures a photo through the injected camera gateway', (
     tester,
   ) async {
@@ -164,4 +180,15 @@ List<int> _testJpeg() {
     }
   }
   return img.encodeJpg(image);
+}
+
+
+class EmptyCameraGateway implements CameraGateway {
+  @override
+  Future<List<CameraDevice>> availableDevices() async => const [];
+
+  @override
+  Future<CameraSession> open(CameraDevice device) {
+    throw StateError('No camera should be opened when the device list is empty.');
+  }
 }
