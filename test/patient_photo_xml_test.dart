@@ -27,7 +27,7 @@ void main() {
   String elementFrom(String xml, String name) =>
       RegExp('<$name>([\\s\\S]*?)</$name>').firstMatch(xml)!.group(1)!;
 
-  test('writes reversible Base64, hex and decimal-byte BMP payloads', () async {
+  test('writes image payload in Base64, hex, decimal-byte and binary forms', () async {
     final result = await writePatientPhotoXml(
       destination: File('${tempDirectory.path}/medialog_photo.xml'),
       patientId: 12345,
@@ -39,19 +39,27 @@ void main() {
     expect(xml, isNot(contains('<DATA1_ID>')));
     expect(xml, contains('encoding="UTF-8"'));
 
+    expect(base64Decode(elementFrom(xml, 'data_image')), orderedEquals(bmpBytes));
     expect(base64Decode(elementFrom(xml, 'data_image_base64')), orderedEquals(bmpBytes));
-    final hex = elementFrom(xml, 'data_image_bmp_hex');
-    expect(hex, bmpBytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join().toUpperCase());
-    final decimalBytes = elementFrom(xml, 'data_image_bmp_byte')
-        .split(',')
-        .map(int.parse)
-        .toList();
-    expect(decimalBytes, orderedEquals(bmpBytes));
-    expect(decimalBytes.every((byte) => byte >= 0 && byte <= 255), isTrue);
+
+    final expectedHex = bmpBytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join()
+        .toUpperCase();
+    expect(elementFrom(xml, 'data_image_hex'), expectedHex);
+    expect(elementFrom(xml, 'data_image_bmp_hex'), expectedHex);
+
+    final expectedDecimal = bmpBytes.join(',');
+    expect(elementFrom(xml, 'data_image_byte'), expectedDecimal);
+    expect(elementFrom(xml, 'data_image_bmp_byte'), expectedDecimal);
+
+    final binary = elementFrom(xml, 'data_image_binary');
+    expect(binary, bmpBytes.map((byte) => byte.toRadixString(2).padLeft(8, '0')).join());
+    expect(binary.length, bmpBytes.length * 8);
     expect(utf8.decode(xmlBytes.take(5).toList()), '<?xml');
   });
 
-  test('writes BMP dimensions and technical metadata', () async {
+  test('writes BMP dimensions, format, size and technical metadata', () async {
     final result = await writePatientPhotoXml(
       destination: File('${tempDirectory.path}/metadata.xml'),
       patientId: 12345,
@@ -61,6 +69,9 @@ void main() {
     final data = ByteData.sublistView(Uint8List.fromList(bmpBytes));
     expect(elementFrom(xml, 'image_width'), data.getInt32(18, Endian.little).toString());
     expect(elementFrom(xml, 'image_height'), data.getInt32(22, Endian.little).abs().toString());
+    expect(elementFrom(xml, 'image_format'), 'BMP');
+    expect(elementFrom(xml, 'image_mime_type'), 'image/bmp');
+    expect(elementFrom(xml, 'image_size_bytes'), bmpBytes.length.toString());
     expect(elementFrom(xml, 'image_bits_per_pixel'), '24');
     expect(elementFrom(xml, 'image_color_planes'), '1');
     expect(elementFrom(xml, 'image_compression'), 'BI_RGB');
@@ -69,8 +80,6 @@ void main() {
     expect(elementFrom(xml, 'image_dib_header_size'), '40');
     expect(elementFrom(xml, 'image_data_size'), data.getUint32(34, Endian.little).toString());
     expect(elementFrom(xml, 'image_file_size'), bmpBytes.length.toString());
-    expect(elementFrom(xml, 'image_format'), 'BMP');
-    expect(elementFrom(xml, 'image_mime_type'), 'image/bmp');
     expect(elementFrom(xml, 'image_orientation'), 'bottom-up');
   });
 
@@ -96,9 +105,11 @@ void main() {
     );
     final xml = await result.readAsString();
     expect(xml, isNot(contains('<PATIENTS_ID>')));
+    expect(xml, contains('<data_image>'));
     expect(xml, contains('<data_image_base64>'));
-    expect(xml, contains('<data_image_bmp_hex>'));
-    expect(xml, contains('<data_image_bmp_byte>'));
+    expect(xml, contains('<data_image_hex>'));
+    expect(xml, contains('<data_image_byte>'));
+    expect(xml, contains('<data_image_binary>'));
   });
 
   test('overwrites an existing XML file', () async {
@@ -165,5 +176,4 @@ void main() {
       throwsArgumentError,
     );
   });
-
 }
