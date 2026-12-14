@@ -1,4 +1,4 @@
-# Медиалог Фото
+<h1><img src="docs/LOGO.png" alt="Логотип Медиалог Фото" width="64" align="middle"> Медиалог Фото</h1>
 
 Windows desktop-приложение для фотографирования пациентов с веб-камеры и подготовки JPEG/XML-файлов для дальнейшего обмена с Medialog 7.
 
@@ -71,12 +71,6 @@ flutter build windows --release
 Подробности и ограничения формата описаны в [документации интеграции](docs/MEDIALOG_INTEGRATION.md).
 
 ## Визуальный обзор
-
-<p align="center">
-  <img src="docs/LOGO.png" alt="Логотип Медиалог Фото" width="160">
-</p>
-
-<p align="center"><strong>Медиалог Фото</strong><br>Интерфейс приложения и настройка интеграции</p>
 
 ### Интерфейс приложения
 
