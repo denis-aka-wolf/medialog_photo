@@ -264,13 +264,15 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     _loadCameras();
   }
 
-  Future<void> _loadCameras() async {\n    await AppLogger.info('Camera discovery started');
+  Future<void> _loadCameras() async {
+    await AppLogger.info('Camera discovery started');
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final devices = await _cameraGateway.availableDevices();\n      await AppLogger.info('Camera discovery completed', {'count': devices.length, 'cameras': devices.map((device) => device.name).join('; ')});
+      final devices = await _cameraGateway.availableDevices();
+      await AppLogger.info('Camera discovery completed', {'count': devices.length, 'cameras': devices.map((device) => device.name).join('; ')});
       if (!mounted) return;
       _cameras = devices;
       if (_cameras.isEmpty) {
@@ -286,7 +288,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     }
   }
 
-  Future<void> _startCamera() async {\n    await AppLogger.info('Camera initialization started', {'camera': _cameras[_selectedCamera].name, 'id': _cameras[_selectedCamera].id});
+  Future<void> _startCamera() async {
+    await AppLogger.info('Camera initialization started', {'camera': _cameras[_selectedCamera].name, 'id': _cameras[_selectedCamera].id});
     final previous = _camera;
     _camera = null;
     await previous?.dispose();
@@ -323,7 +326,9 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     if (camera == null || !camera.isInitialized || _busy) return;
     setState(() => _busy = true);
     try {
-      await AppLogger.info('Photo capture started');\n      final bytes = await camera.capture();\n      await AppLogger.info('Photo captured', {'bytes': bytes.length});
+      await AppLogger.info('Photo capture started');
+      final bytes = await camera.capture();
+      await AppLogger.info('Photo captured', {'bytes': bytes.length});
       final portrait = decodeCapturedPhoto(bytes);
       setState(() {
         _working = portrait;
@@ -414,7 +419,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               'Pictures',
               'Medialog Photo',
             );
-      await AppLogger.info('Photo saving started', {'directory': targetDirectory, 'patientId': widget.launchConfig.patientId});\n      final result = await _photoSavingService.save(
+      await AppLogger.info('Photo saving started', {'directory': targetDirectory, 'patientId': widget.launchConfig.patientId});
+      final result = await _photoSavingService.save(
         directory: targetDirectory,
         patientId: widget.launchConfig.isMedialogMode
             ? widget.launchConfig.patientId
