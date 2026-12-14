@@ -39,6 +39,12 @@ New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 Get-ChildItem -LiteralPath $releaseDir -Force |
     Copy-Item -Destination $outDir -Recurse -Force
 
+$templatePath = Join-Path $projectRoot 'templates\medialog_patient_photo_template.xml'
+if (!(Test-Path $templatePath)) {
+    throw "Medialog XML template not found: $templatePath"
+}
+Copy-Item -LiteralPath $templatePath -Destination $outDir -Force
+
 $outExe = Join-Path $outDir 'medialog_photo.exe'
 if (!(Test-Path $outExe)) {
     throw "Release executable was not copied to: $outExe"
