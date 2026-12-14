@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:window_manager/legacy.dart';
 
 import 'camera_service.dart';
 import 'photo_workflow.dart';
@@ -14,8 +15,16 @@ import 'photo_saving.dart';
 
 const _darkThemePreferenceKey = 'darkThemeEnabled';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await windowManager.ensureInitialized();
+  windowManager.waitUntilReadyToShow(
+    const WindowOptions(titleBarStyle: TitleBarStyle.hidden),
+    () async {
+      await windowManager.show();
+      await windowManager.focus();
+    },
+  );
   final launchConfig = AppLaunchConfig.parse(Platform.executableArguments);
   runApp(MedialogPhotoApp(launchConfig: launchConfig));
 }
@@ -416,39 +425,47 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
 
   Widget _header() => Row(
     children: [
-      Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: const Color(0xFF1D4F91),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: const Icon(Icons.camera_alt_rounded, color: Colors.white),
-      ),
-      const SizedBox(width: 13),
-      const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Медиалог Фото',
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+      Expanded(
+        child: DragToMoveArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1D4F91),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Медиалог Фото',
+                      style: TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Фотографирование пациента',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+              ],
+            ),
           ),
-          SizedBox(height: 2),
-          Text('Фотографирование пациента', style: TextStyle(fontSize: 12)),
-        ],
-      ),
-      const Spacer(),
-      IconButton(
-        tooltip: widget.isDarkTheme
-            ? 'Переключить на светлую тему'
-            : 'Переключить на тёмную тему',
-        onPressed: () => widget.onThemeModeChanged(
-          widget.isDarkTheme ? ThemeMode.light : ThemeMode.dark,
-        ),
-        icon: Icon(
-          widget.isDarkTheme
-              ? Icons.light_mode_outlined
-              : Icons.dark_mode_outlined,
         ),
       ),
       if (_cameras.isNotEmpty)
@@ -468,8 +485,63 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
             onChanged: _hasPhoto ? null : _selectCamera,
           ),
         ),
+      const SizedBox(width: 8),
+      IconButton(
+        tooltip: widget.isDarkTheme
+            ? 'Переключить на светлую тему'
+            : 'Переключить на тёмную тему',
+        onPressed: () => widget.onThemeModeChanged(
+          widget.isDarkTheme ? ThemeMode.light : ThemeMode.dark,
+        ),
+        icon: Icon(
+          widget.isDarkTheme
+              ? Icons.light_mode_outlined
+              : Icons.dark_mode_outlined,
+        ),
+      ),
+      _windowControl(
+        tooltip: 'Свернуть',
+        icon: Icons.minimize_rounded,
+        onPressed: () => windowManager.minimize(),
+      ),
+      _windowControl(
+        tooltip: 'Развернуть / восстановить',
+        icon: Icons.crop_square_rounded,
+        onPressed: _toggleWindowMaximize,
+      ),
+      _windowControl(
+        tooltip: 'Закрыть',
+        icon: Icons.close_rounded,
+        color: Theme.of(context).colorScheme.error,
+        onPressed: () => windowManager.close(),
+      ),
     ],
   );
+
+  Widget _windowControl({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+    Color? color,
+  }) => IconButton(
+    tooltip: tooltip,
+    visualDensity: VisualDensity.compact,
+    onPressed: onPressed,
+    icon: Icon(icon, size: 19),
+    style: IconButton.styleFrom(
+      foregroundColor: color ?? _mutedTextColor,
+      hoverColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+    ),
+  );
+
+  Future<void> _toggleWindowMaximize() async {
+    if (await windowManager.isMaximized()) {
+      await windowManager.unmaximize();
+    } else {
+      await windowManager.maximize();
+    }
+  }
 
   Widget _workspace() => Container(
     padding: const EdgeInsets.all(14),
