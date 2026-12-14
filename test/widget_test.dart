@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 import 'package:medialog_photo/camera_service.dart';
@@ -40,7 +38,7 @@ void main() {\n
   ) async {
     SharedPreferences.setMockInitialValues({});
 
-    await tester.pumpWidget(MedialogPhotoApp(launchConfig: const AppLaunchConfig(), cameraGateway: FakeCameraGateway()));
+    await tester.pumpWidget(\n      MedialogPhotoApp(\n        launchConfig: const AppLaunchConfig(),\n        cameraGateway: FakeCameraGateway(),\n      ),\n    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -62,7 +60,7 @@ void main() {\n
     );
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(const MedialogPhotoApp(launchConfig: AppLaunchConfig()));
+    await tester.pumpWidget(\n      MedialogPhotoApp(\n        launchConfig: const AppLaunchConfig(),\n        cameraGateway: FakeCameraGateway(),\n      ),\n    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
