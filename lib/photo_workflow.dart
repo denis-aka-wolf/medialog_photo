@@ -33,5 +33,46 @@ Uint8List encodeEditedPhoto({
     contrast: contrast,
     saturation: saturation,
   );
-  return img.encodeBmp(adjusted);
+  return encodeBmp24Bit(adjusted);
+}
+
+
+/// Encodes a bottom-up, uncompressed 24-bit BMP with a 40-byte
+/// BITMAPINFOHEADER. Pixel rows are padded to a four-byte boundary.
+Uint8List encodeBmp24Bit(img.Image image) {
+  final width = image.width;
+  final height = image.height;
+  final rowStride = ((width * 3 + 3) ~/ 4) * 4;
+  final pixelBytes = rowStride * height;
+  final fileSize = 54 + pixelBytes;
+  final bytes = Uint8List(fileSize);
+  final data = ByteData.sublistView(bytes);
+
+  bytes[0] = 0x42;
+  bytes[1] = 0x4D;
+  data.setUint32(2, fileSize, Endian.little);
+  data.setUint32(10, 54, Endian.little);
+  data.setUint32(14, 40, Endian.little);
+  data.setInt32(18, width, Endian.little);
+  data.setInt32(22, height, Endian.little);
+  data.setUint16(26, 1, Endian.little);
+  data.setUint16(28, 24, Endian.little);
+  data.setUint32(30, 0, Endian.little); // BI_RGB
+  data.setUint32(34, pixelBytes, Endian.little);
+  data.setInt32(38, 2835, Endian.little); // 72 DPI
+  data.setInt32(42, 2835, Endian.little);
+
+  for (var y = 0; y < height; y++) {
+    final destinationY = height - 1 - y;
+    final rowStart = 54 + destinationY * rowStride;
+    for (var x = 0; x < width; x++) {
+      final pixel = image.getPixel(x, y);
+      final offset = rowStart + x * 3;
+      bytes[offset] = pixel.b.toInt().clamp(0, 255);
+      bytes[offset + 1] = pixel.g.toInt().clamp(0, 255);
+      bytes[offset + 2] = pixel.r.toInt().clamp(0, 255);
+    }
+  }
+
+  return bytes;
 }
