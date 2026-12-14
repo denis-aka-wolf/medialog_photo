@@ -62,7 +62,7 @@ Future<File> writePatientPhotoXml({
   final payload = base64Encode(bmpBytes);
   final patientIdElement = patientId == null
       ? ''
-      : '      <PATIENTS_ID>$patientId</PATIENTS_ID>\\n';
+      : '      <PATIENTS_ID>$patientId</PATIENTS_ID>\n';
   final xml = '''<?xml version="1.0" encoding="UTF-8"?>
 <RootData>
   <DATA_PATIENT_PHOTO>
