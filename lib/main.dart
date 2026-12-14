@@ -209,7 +209,9 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       _error = null;
     });
     try {
-      _cameras = await _cameraGateway.availableDevices();
+      final devices = await _cameraGateway.availableDevices();
+      if (!mounted) return;
+      _cameras = devices;
       if (_cameras.isEmpty) {
         throw StateError('Веб-камера не найдена.');
       }
@@ -226,8 +228,13 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     final previous = _camera;
     _camera = null;
     await previous?.dispose();
-    _camera = await _cameraGateway.open(_cameras[_selectedCamera]);
-    if (mounted) setState(() {});
+    final session = await _cameraGateway.open(_cameras[_selectedCamera]);
+    if (!mounted) {
+      await session.dispose();
+      return;
+    }
+    _camera = session;
+    setState(() {});
   }
 
   String _cameraError(Object error) => cameraErrorMessage(error);
