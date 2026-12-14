@@ -107,7 +107,7 @@
 Для проверки промежуточного преобразования добавлен диагностический генератор:
 
 ```powershell
-dart run scripts/generate_ansi_probe.dart 12345 "C:\\Medialog\\Exchange"
+dart run scripts/generate_ansi_probe.dart 12345 "C:\Medialog\Exchange"
 ```
 
 Он создаёт `medialog_photo.xml` с единственным payload-узлом `data_image`. Внутри находятся XML numeric character references для допустимых в XML 1.0 значений: `09`, `0A`, `0D` и весь диапазон `20..FF`. После разбора XML импортёр должен передать полученную строку в `SetAsString`.
