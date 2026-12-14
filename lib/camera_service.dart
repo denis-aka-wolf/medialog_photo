@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart' as plugin;
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';\n\nimport 'app_logger.dart';
 
 /// Camera metadata exposed to the UI without leaking plugin-specific types.
 class CameraDevice {
@@ -34,7 +34,7 @@ class PluginCameraGateway implements CameraGateway {
 
   @override
   Future<List<CameraDevice>> availableDevices() async {
-    _cameras = await plugin.availableCameras();
+    await AppLogger.info('camera.availableCameras called');\n    _cameras = await plugin.availableCameras();\n    await AppLogger.info('camera.availableCameras returned', {'count': _cameras.length, 'devices': _cameras.map((camera) => camera.name).join('; ')});
     return [
       for (var index = 0; index < _cameras.length; index++)
         CameraDevice(id: '$index', name: _cameras[index].name),
@@ -48,7 +48,7 @@ class PluginCameraGateway implements CameraGateway {
       throw StateError('Выбранная веб-камера больше недоступна.');
     }
 
-    final controller = plugin.CameraController(
+    await AppLogger.info('Creating CameraController', {'camera': _cameras[index].name, 'resolution': 'veryHigh'});\n    final controller = plugin.CameraController(
       _cameras[index],
       plugin.ResolutionPreset.veryHigh,
       enableAudio: false,
@@ -80,8 +80,8 @@ class _PluginCameraSession implements CameraSession {
 
   @override
   Future<List<int>> capture() async {
-    final shot = await _controller.takePicture();
-    return File(shot.path).readAsBytes();
+    await AppLogger.debug('Camera takePicture started');\n    final shot = await _controller.takePicture();\n    await AppLogger.debug('Camera takePicture returned', {'path': shot.path});
+    final bytes = await File(shot.path).readAsBytes();\n    await AppLogger.debug('Captured image read', {'bytes': bytes.length});\n    return bytes;
   }
 
   @override
