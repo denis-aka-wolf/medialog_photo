@@ -32,7 +32,7 @@ Future<void> main() async {
     ));
   };
 
-  PlatformDispatcher.instance.onError = (error, stackTrace) {
+  ui.PlatformDispatcher.instance.onError = (error, stackTrace) {
     unawaited(AppLogger.fatal(
       'Uncaught platform error',
       error: error,
