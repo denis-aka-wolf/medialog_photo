@@ -1045,32 +1045,6 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                     style: TextStyle(fontSize: 11, color: _mutedTextColor),
                   ),
                 const Spacer(),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.info_outline, size: 17, color: _accentColor),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Изменения видны сразу и применяются при сохранении.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: _mutedTextColor,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
