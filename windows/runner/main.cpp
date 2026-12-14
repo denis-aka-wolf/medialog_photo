@@ -45,25 +45,24 @@ std::wstring GetTimestamp() {
 void EnsureLogDirectory() {
   if (!g_log_directory.empty()) return;
 
-  wchar_t candidates[2][MAX_PATH]{};
-  DWORD length =
-      GetEnvironmentVariableW(L"LOCALAPPDATA", candidates[0], MAX_PATH);
-  if (length == 0 || length >= MAX_PATH) candidates[0][0] = L'\0';
+  // Resolve the directory containing this process executable. Do not use
+  // LOCALAPPDATA, TEMP, or the current working directory for diagnostics.
+  std::vector<wchar_t> executable_path(32768, L'\\0');
+  const DWORD length = GetModuleFileNameW(
+      nullptr, executable_path.data(),
+      static_cast<DWORD>(executable_path.size()));
+  if (length == 0 || length >= executable_path.size()) return;
 
-  length = GetTempPathW(MAX_PATH, candidates[1]);
-  if (length == 0 || length >= MAX_PATH) candidates[1][0] = L'\0';
-
-  for (const auto& base : candidates) {
-    if (base[0] == L'\0') continue;
-    std::error_code error;
+  try {
+    const auto executable =
+        std::filesystem::path(std::wstring(executable_path.data(), length));
     const auto directory =
-        std::filesystem::path(base) / L"MedialogPhoto" / L"logs" /
-        GetDateStamp();
+        executable.parent_path() / L"logs" / GetDateStamp();
+    std::error_code error;
     std::filesystem::create_directories(directory, error);
-    if (!error) {
-      g_log_directory = directory.wstring();
-      return;
-    }
+    if (!error) g_log_directory = directory.wstring();
+  } catch (...) {
+    // Diagnostics must never prevent the application from starting.
   }
 }
 
@@ -78,7 +77,7 @@ void NativeLog(const std::wstring& message) {
                             OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (file == INVALID_HANDLE_VALUE) return;
 
-  const std::wstring line = L"[" + GetTimestamp() + L"] " + message + L"\r\n";
+  const std::wstring line = L"[" + GetTimestamp() + L"] " + message + L"\\r\\n";
   DWORD written = 0;
   WriteFile(file, line.data(),
             static_cast<DWORD>(line.size() * sizeof(wchar_t)), &written,
