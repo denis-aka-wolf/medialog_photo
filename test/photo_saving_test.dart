@@ -34,7 +34,7 @@ void main() {
   });
 
   test('saves XML without patient ID in standalone mode', () async {
-    final result = await PhotoSavingService().save(directory: tempDirectory.path, bmpBytes: [0xFF, 0xD8, 0xFF, 0xD9]);
+    final result = await PhotoSavingService().save(directory: tempDirectory.path, bmpBytes: img.encodeBmp(img.Image(width: 2, height: 2)));
     final xml = await result.xmlFile.readAsString();
     expect(xml, contains('<PHOTO_BLOB>'));
     expect(xml, isNot(contains('<PATIENTS_ID>')));
