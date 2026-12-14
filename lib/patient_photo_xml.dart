@@ -16,7 +16,7 @@ Future<File> writePatientPhotoXml({
 <RootData>
   <DATA_PATIENT_PHOTO>
     <record>
-$patientIdElement      <PHOTO_BLOB>$encodedPhoto</PHOTO_BLOB>
+$patientIdElement      <data_image>$encodedPhoto</data_image>
     </record>
   </DATA_PATIENT_PHOTO>
 </RootData>
