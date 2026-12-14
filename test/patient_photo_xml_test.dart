@@ -25,7 +25,7 @@ void main() {
   });
 
   String payloadFrom(String xml) =>
-      RegExp(r'<data_image>([\\s\\S]*?)</data_image>').firstMatch(xml)!.group(1)!;
+      RegExp(r'<data_image>([\s\S]*?)</data_image>').firstMatch(xml)!.group(1)!;
 
   test('writes reversible BMP Base64 as UTF-8 XML', () async {
     final result = await writePatientPhotoXml(
