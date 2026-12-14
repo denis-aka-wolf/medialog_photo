@@ -6,12 +6,11 @@ import 'package:camera/camera.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
-import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'photo_processing.dart';
-import 'patient_photo_xml.dart';
+import 'photo_saving.dart';
 
 const _darkThemePreferenceKey = 'darkThemeEnabled';
 
@@ -338,8 +337,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       setState(() => _message = widget.launchConfig.error);
       return;
     }
+
     setState(() => _saving = true);
-    File? jpegFile;
     try {
       final output = img.adjustColor(
         source.clone(),
@@ -354,39 +353,23 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               'Pictures',
               'Medialog Photo',
             );
-      await Directory(targetDirectory).create(recursive: true);
-      final filename =
-          'Photo_${DateFormat('yyyyMMdd_HHmmss_SSS').format(DateTime.now())}.jpg';
-      jpegFile = File(p.join(targetDirectory, filename));
       final jpegBytes = img.encodeJpg(output, quality: 94);
-      await jpegFile.writeAsBytes(jpegBytes, flush: true);
+      final result = await PhotoSavingService().save(
+        directory: targetDirectory,
+        patientId: widget.launchConfig.isMedialogMode
+            ? widget.launchConfig.patientId
+            : null,
+        jpegBytes: jpegBytes,
+      );
 
-      if (widget.launchConfig.isMedialogMode) {
-        final xmlFile = File(
-          p.join(targetDirectory, p.setExtension(filename, '.xml')),
-        );
-        await writePatientPhotoXml(
-          destination: xmlFile,
-          patientId: widget.launchConfig.patientId!,
-          jpegBytes: jpegBytes,
-        );
-        if (mounted) {
-          setState(
-            () => _message =
-                'Фото и XML сохранены для пациента ${widget.launchConfig.patientId}: ${jpegFile!.path}',
-          );
-        }
-      } else if (mounted) {
-        setState(() => _message = 'Сохранено: ${jpegFile!.path}');
+      if (mounted) {
+        setState(() {
+          _message = result.xmlFile != null
+              ? 'Фото и XML сохранены для пациента ${widget.launchConfig.patientId}: ${result.jpegFile.path}'
+              : 'Сохранено: ${result.jpegFile.path}';
+        });
       }
     } catch (e) {
-      if (widget.launchConfig.isMedialogMode && jpegFile != null) {
-        try {
-          if (await jpegFile.exists()) await jpegFile.delete();
-        } catch (_) {
-          // Keep the original save error as the user-facing message.
-        }
-      }
       if (mounted) setState(() => _message = 'Ошибка сохранения: $e');
     } finally {
       if (mounted) setState(() => _saving = false);
