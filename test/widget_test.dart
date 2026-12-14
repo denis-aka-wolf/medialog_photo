@@ -43,13 +43,17 @@ void main() {
       // fake-async clock.
       for (var attempt = 0; attempt < 50; attempt++) {
         final current = await directory.list().toList();
-        if (current.length == 2) return current;
+        final names = current.whereType<File>().map((file) => file.path).toList();
+        final hasJpeg = names.any((name) => name.endsWith('.jpg'));
+        final hasXml = names.any((name) => name.endsWith('.xml'));
+        if (current.length == 2 && hasJpeg && hasXml) return current;
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
       return directory.list().toList();
     });
-    // Let the save Future finish its UI continuation after real file I/O.
-    await _pumpFrames(tester);
+    // Wait until the temporary XML file has been renamed to its final .xml name,
+    // then allow the save handler to update the interface.
+    await _pumpFrames(tester, frames: 20);
 
     final visibleTexts = tester
         .widgetList<Text>(find.byType(Text))
