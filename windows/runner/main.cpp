@@ -5,6 +5,8 @@
 
 #include <csignal>
 #include <cstdlib>
+#include <cstdint>
+#include <cwchar>
 #include <exception>
 #include <filesystem>
 #include <string>
@@ -190,6 +192,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
+  // Flutter or a native plugin may replace the process exception filter.
+  // Reinstall ours after engine/window initialization.
+  SetUnhandledExceptionFilter(NativeCrashHandler);
   NativeLog(L"Flutter window created; entering Windows message loop.");
 
   ::MSG msg;
