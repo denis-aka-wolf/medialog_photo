@@ -1,12 +1,11 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:image/image.dart' as img;
-import 'package:medialog_photo/camera_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
+import 'package:medialog_photo/camera_service.dart';
 import 'package:medialog_photo/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('captures and saves JPEG plus patient XML', (tester) async {
@@ -46,8 +45,6 @@ void main() {
     expect(xml, contains('<PATIENTS_ID>42</PATIENTS_ID>'));
     expect(xml, contains('<PHOTO_BLOB>'));
   });
-
-
 
   testWidgets('shows a useful error when no camera is available', (
     tester,
@@ -89,7 +86,6 @@ void main() {
 
     expect(find.text('ПРЕДПРОСМОТР КАМЕРЫ'), findsOneWidget);
   });
-
 
   testWidgets('defaults to light and restores the selected theme', (
     tester,
@@ -139,7 +135,6 @@ void main() {
   });
 }
 
-
 class FakeCameraGateway implements CameraGateway {
   @override
   Future<List<CameraDevice>> availableDevices() async => const [
@@ -181,7 +176,6 @@ List<int> _testJpeg() {
   }
   return img.encodeJpg(image);
 }
-
 
 class EmptyCameraGateway implements CameraGateway {
   @override
