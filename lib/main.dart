@@ -460,7 +460,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
 
     setState(() => _saving = true);
     try {
-      final jpegBytes = encodeEditedPhoto(
+      final bmpBytes = encodeEditedPhoto(
         source: source,
         brightness: _brightness,
         contrast: _contrast,
@@ -473,7 +473,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       final result = await _photoSavingService.save(
         directory: targetDirectory,
         patientId: widget.launchConfig.patientId,
-        jpegBytes: jpegBytes,
+        bmpBytes: bmpBytes,
       );
 
       if (mounted) {
