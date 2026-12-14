@@ -65,7 +65,16 @@ class PhotoSavingService {
       suffix++;
     }
 
-    await jpegFile.writeAsBytes(jpegBytes, flush: true);
+    try {
+      await jpegFile.writeAsBytes(jpegBytes, flush: true);
+    } catch (_) {
+      try {
+        if (await jpegFile.exists()) await jpegFile.delete();
+      } catch (_) {
+        // Preserve the original JPEG write error.
+      }
+      rethrow;
+    }
 
     if (patientId == null) {
       return PhotoSaveResult(jpegFile: jpegFile);
