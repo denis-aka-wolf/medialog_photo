@@ -56,7 +56,7 @@ C:\\Medialog\\Exchange\\
   <DATA_PATIENT_PHOTO>
     <record>
       <PATIENTS_ID>12345</PATIENTS_ID>
-      <PHOTO_BLOB>/9j/4AAQSkZJRgABAQ...</PHOTO_BLOB>
+      <PHOTO_BLOB>Qk0... (BMP Base64)</PHOTO_BLOB>
     </record>
   </DATA_PATIENT_PHOTO>
 </RootData>
@@ -84,9 +84,9 @@ C:\\Medialog\\Exchange\\
 
 - BMP кодируется в Base64;
 - XML содержит `PATIENTS_ID` и `PHOTO_BLOB`;
-- Base64 декодируется обратно в исходные байты JPEG;
+- Base64 декодируется обратно в исходные байты BMP;
 - результатом является один файл `medialog_photo.xml`;
-- BMP-кодируется в Base64 внутри XML, отдельный JPEG-файл не создаётся;
+- BMP-кодируется в Base64 внутри XML, отдельный файл изображения не создаётся;
 - повторное сохранение перезаписывает XML.
 
 **Не подтверждено:** что импортёр Medialog 7 принимает Base64 непосредственно внутри элемента `PHOTO_BLOB`, что он ожидает именно указанные имена корневых элементов и что он автоматически создаёт `DATA1_ID`. Наличие корректного XML не доказывает совместимость с Medialog.
