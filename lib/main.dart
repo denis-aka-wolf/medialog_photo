@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -10,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/legacy.dart';
 import 'package:window_manager/window_manager.dart' show DragToMoveArea;
 
+import 'app_logger.dart';
 import 'camera_service.dart';
 import 'photo_workflow.dart';
 import 'photo_saving.dart';
@@ -18,16 +20,58 @@ const _darkThemePreferenceKey = 'darkThemeEnabled';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
-  windowManager.waitUntilReadyToShow(
-    const WindowOptions(titleBarStyle: TitleBarStyle.hidden),
-    () async {
-      await windowManager.show();
-      await windowManager.focus();
-    },
-  );
-  final launchConfig = AppLaunchConfig.parse(Platform.executableArguments);
-  runApp(MedialogPhotoApp(launchConfig: launchConfig));
+  await AppLogger.initialize();
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    unawaited(AppLogger.fatal(
+      'Uncaught Flutter framework error',
+      error: details.exception,
+      stackTrace: details.stack,
+      data: {'library': details.library, 'context': details.context?.toString()},
+    ));
+  };
+
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    unawaited(AppLogger.fatal(
+      'Uncaught platform error',
+      error: error,
+      stackTrace: stackTrace,
+    ));
+    return true;
+  };
+
+  await runZonedGuarded<Future<void>>(() async {
+    await AppLogger.info('Application startup', {
+      'arguments': Platform.executableArguments.join(' '),
+      'executable': Platform.resolvedExecutable,
+    });
+    await windowManager.ensureInitialized();
+    windowManager.waitUntilReadyToShow(
+      const WindowOptions(titleBarStyle: TitleBarStyle.hidden),
+      () async {
+        await windowManager.show();
+        await windowManager.focus();
+        await AppLogger.info('Main window shown');
+      },
+    );
+    final launchConfig = AppLaunchConfig.parse(Platform.executableArguments);
+    if (launchConfig.error != null) {
+      await AppLogger.warning('Invalid launch arguments', {'error': launchConfig.error});
+    }
+    await AppLogger.info('Launch configuration parsed', {
+      'patientId': launchConfig.patientId,
+      'outputDirectory': launchConfig.outputDirectory,
+      'medialogMode': launchConfig.isMedialogMode,
+    });
+    runApp(MedialogPhotoApp(launchConfig: launchConfig));
+  }, (error, stackTrace) {
+    unawaited(AppLogger.fatal(
+      'Uncaught Dart zone error',
+      error: error,
+      stackTrace: stackTrace,
+    ));
+  });
 }
 
 class AppLaunchConfig {
@@ -220,13 +264,13 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     _loadCameras();
   }
 
-  Future<void> _loadCameras() async {
+  Future<void> _loadCameras() async {\n    await AppLogger.info('Camera discovery started');
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final devices = await _cameraGateway.availableDevices();
+      final devices = await _cameraGateway.availableDevices();\n      await AppLogger.info('Camera discovery completed', {'count': devices.length, 'cameras': devices.map((device) => device.name).join('; ')});
       if (!mounted) return;
       _cameras = devices;
       if (_cameras.isEmpty) {
@@ -241,7 +285,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     }
   }
 
-  Future<void> _startCamera() async {
+  Future<void> _startCamera() async {\n    await AppLogger.info('Camera initialization started', {'camera': _cameras[_selectedCamera].name, 'id': _cameras[_selectedCamera].id});
     final previous = _camera;
     _camera = null;
     await previous?.dispose();
@@ -277,7 +321,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     if (camera == null || !camera.isInitialized || _busy) return;
     setState(() => _busy = true);
     try {
-      final bytes = await camera.capture();
+      await AppLogger.info('Photo capture started');\n      final bytes = await camera.capture();\n      await AppLogger.info('Photo captured', {'bytes': bytes.length});
       final portrait = decodeCapturedPhoto(bytes);
       setState(() {
         _working = portrait;
@@ -367,7 +411,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               'Pictures',
               'Medialog Photo',
             );
-      final result = await _photoSavingService.save(
+      await AppLogger.info('Photo saving started', {'directory': targetDirectory, 'patientId': widget.launchConfig.patientId});\n      final result = await _photoSavingService.save(
         directory: targetDirectory,
         patientId: widget.launchConfig.isMedialogMode
             ? widget.launchConfig.patientId
