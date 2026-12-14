@@ -94,7 +94,7 @@ void main() {
         required List<int> jpegBytes,
       }) async {
         await destination.writeAsString('partial XML');
-        throw FileSystemException('Simulated XML write failure');
+        throw const FileSystemException('Simulated XML write failure');
       },
     );
 
