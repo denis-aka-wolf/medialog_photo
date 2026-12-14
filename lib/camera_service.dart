@@ -52,10 +52,10 @@ class PluginCameraGateway implements CameraGateway {
       throw StateError('Выбранная веб-камера больше недоступна.');
     }
 
-    await AppLogger.info('Creating CameraController', {'camera': _cameras[index].name, 'resolution': 'veryHigh'});
+    await AppLogger.info('Creating CameraController', {'camera': _cameras[index].name, 'resolution': 'medium'});
     final controller = plugin.CameraController(
       _cameras[index],
-      plugin.ResolutionPreset.veryHigh,
+      plugin.ResolutionPreset.medium,
       enableAudio: false,
     );
     final session = _PluginCameraSession(controller);
