@@ -2,57 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Text representations that can be transported inside an XML element.
-/// Raw binary requires importer support beyond ordinary XML character data.
-enum XmlPhotoPayloadFormat {
-  bmpBase64,
-  dibBase64,
-  bmpHex,
-  bmpDecimalBytes,
-  bmpBase64Wrapped,
-  bmpDataUri;
-
-  String get title => switch (this) {
-    bmpBase64 => 'BMP / Base64',
-    dibBase64 => 'DIB / Base64',
-    bmpHex => 'BMP / HEX',
-    bmpDecimalBytes => 'BMP / числа 0–255',
-    bmpBase64Wrapped => 'BMP / Base64 с переносами',
-    bmpDataUri => 'BMP / Data URI',
-  };
-
-  String get description => switch (this) {
-    bmpBase64 => 'Полный BMP-файл, закодированный Base64.',
-    dibBase64 => 'DIB без 14-байтового файлового заголовка BMP.',
-    bmpHex => 'Все байты BMP в шестнадцатеричном виде.',
-    bmpDecimalBytes => 'Все байты BMP как числа от 0 до 255 через запятую.',
-    bmpBase64Wrapped => 'Полный BMP в Base64 с переносами каждые 76 символов.',
-    bmpDataUri => 'Строка data:image/bmp;base64,...',
-  };
-
-  String encode(List<int> bmpBytes) {
-    switch (this) {
-      case bmpBase64:
-        return base64Encode(bmpBytes);
-      case dibBase64:
-        return base64Encode(bmpBytes.sublist(14));
-      case bmpHex:
-        return bmpBytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
-      case bmpDecimalBytes:
-        return bmpBytes.join(',');
-      case bmpBase64Wrapped:
-        final encoded = base64Encode(bmpBytes);
-        return RegExp('.{1,76}')
-            .allMatches(encoded)
-            .map((match) => match.group(0)!)
-            .join('\n');
-      case bmpDataUri:
-        return 'data:image/bmp;base64,${base64Encode(bmpBytes)}';
-    }
-  }
-}
-
-/// Rejects truncated files and non-BMP payloads before XML generation.
+/// Validates the exact BMP profile used for the Medialog V10 experiment:
+/// BITMAPFILEHEADER + 40-byte BITMAPINFOHEADER, 24-bit BI_RGB.
 void validateBmpBytes(List<int> bytes) {
   if (bytes.length < 54) {
     throw ArgumentError('BMP data is too short to contain file and DIB headers.');
@@ -65,22 +16,42 @@ void validateBmpBytes(List<int> bytes) {
   final declaredSize = data.getUint32(2, Endian.little);
   final pixelOffset = data.getUint32(10, Endian.little);
   final dibHeaderSize = data.getUint32(14, Endian.little);
-  if (declaredSize != 0 && declaredSize > bytes.length) {
-    throw ArgumentError('BMP file is truncated: declared size exceeds payload length.');
+  final width = data.getInt32(18, Endian.little);
+  final height = data.getInt32(22, Endian.little);
+  final planes = data.getUint16(26, Endian.little);
+  final bitsPerPixel = data.getUint16(28, Endian.little);
+  final compression = data.getUint32(30, Endian.little);
+  final imageSize = data.getUint32(34, Endian.little);
+
+  if (dibHeaderSize != 40) {
+    throw ArgumentError('Expected a 40-byte BITMAPINFOHEADER.');
   }
-  if (dibHeaderSize < 40 || 14 + dibHeaderSize > bytes.length) {
-    throw ArgumentError('Unsupported or truncated BMP DIB header.');
+  if (width <= 0 || height == 0) {
+    throw ArgumentError('BMP dimensions are invalid.');
   }
-  if (pixelOffset < 14 + dibHeaderSize || pixelOffset >= bytes.length) {
-    throw ArgumentError('BMP pixel-data offset is invalid.');
+  if (planes != 1 || bitsPerPixel != 24 || compression != 0) {
+    throw ArgumentError('Expected 24-bit BMP with one plane and BI_RGB compression.');
+  }
+  if (pixelOffset != 54) {
+    throw ArgumentError('Expected BMP pixel data to start at byte 54.');
+  }
+
+  final rowStride = ((width * 3 + 3) ~/ 4) * 4;
+  final expectedImageSize = rowStride * height.abs();
+  final expectedFileSize = 54 + expectedImageSize;
+  if (imageSize != expectedImageSize ||
+      bytes.length != expectedFileSize ||
+      (declaredSize != 0 && declaredSize != expectedFileSize)) {
+    throw ArgumentError('BMP file size or pixel-data size is inconsistent.');
   }
 }
 
+/// Writes a UTF-8 XML document. Base64 is only the XML transport encoding;
+/// decoding the element content yields the original BMP file bytes.
 Future<File> writePatientPhotoXml({
   required File destination,
   required int? patientId,
   required List<int> bmpBytes,
-  XmlPhotoPayloadFormat payloadFormat = XmlPhotoPayloadFormat.bmpBase64,
 }) async {
   if (patientId != null && patientId <= 0) {
     throw ArgumentError.value(patientId, 'patientId', 'Must be positive.');
@@ -88,7 +59,7 @@ Future<File> writePatientPhotoXml({
   if (bmpBytes.isEmpty) throw ArgumentError('BMP data is empty.');
   validateBmpBytes(bmpBytes);
 
-  final payload = payloadFormat.encode(bmpBytes);
+  final payload = base64Encode(bmpBytes);
   final patientIdElement = patientId == null
       ? ''
       : '      <PATIENTS_ID>$patientId</PATIENTS_ID>\n';

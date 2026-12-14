@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:medialog_photo/patient_photo_xml.dart';
+import 'package:medialog_photo/photo_workflow.dart';
 
 void main() {
   late Directory tempDirectory;
@@ -11,9 +13,9 @@ void main() {
 
   setUp(() async {
     tempDirectory = await Directory.systemTemp.createTemp('medialog_photo_xml_test_');
-    bmpBytes = img.encodeBmp(
-      img.Image(width: 3, height: 4)..setPixelRgb(1, 1, 120, 80, 40),
-    );
+    final source = img.Image(width: 3, height: 4)
+      ..setPixelRgb(1, 1, 120, 80, 40);
+    bmpBytes = encodeBmp24Bit(source);
   });
 
   tearDown(() async {
@@ -25,7 +27,7 @@ void main() {
   String payloadFrom(String xml) =>
       RegExp(r'<data_image>([\s\S]*?)</data_image>').firstMatch(xml)!.group(1)!;
 
-  test('writes patient ID and reversible Base64 BMP payload as UTF-8 XML', () async {
+  test('writes reversible BMP Base64 as UTF-8 XML', () async {
     final result = await writePatientPhotoXml(
       destination: File('${tempDirectory.path}/medialog_photo.xml'),
       patientId: 12345,
@@ -40,39 +42,27 @@ void main() {
     expect(utf8.decode(xmlBytes.take(5).toList()), '<?xml');
   });
 
-  test('supports DIB Base64 without the 14-byte BMP file header', () async {
-    final xml = await write(XmlPhotoPayloadFormat.dibBase64);
-    expect(base64Decode(payloadFrom(xml)), orderedEquals(bmpBytes.sublist(14)));
-  });
-
-  test('supports BMP HEX and decimal byte representations', () async {
-    final hexXml = await write(XmlPhotoPayloadFormat.bmpHex);
-    final hex = payloadFrom(hexXml);
-    final decodedHex = [
-      for (var i = 0; i < hex.length; i += 2)
-        int.parse(hex.substring(i, i + 2), radix: 16),
-    ];
-    expect(decodedHex, orderedEquals(bmpBytes));
-
-    final decimalXml = await write(XmlPhotoPayloadFormat.bmpDecimalBytes);
-    expect(payloadFrom(decimalXml).split(',').map(int.parse), orderedEquals(bmpBytes));
-  });
-
-  test('supports wrapped Base64 and BMP data URI', () async {
-    final wrappedXml = await write(XmlPhotoPayloadFormat.bmpBase64Wrapped);
-    expect(
-      base64Decode(payloadFrom(wrappedXml).replaceAll('\n', '')),
-      orderedEquals(bmpBytes),
-    );
-    final uriXml = await write(XmlPhotoPayloadFormat.bmpDataUri);
-    expect(
-      base64Decode(payloadFrom(uriXml).replaceFirst('data:image/bmp;base64,', '')),
-      orderedEquals(bmpBytes),
-    );
+  test('encodes the exact 24-bit BI_RGB BMP profile', () {
+    final data = ByteData.sublistView(Uint8List.fromList(bmpBytes));
+    expect(bmpBytes.take(2), [0x42, 0x4D]);
+    expect(data.getUint32(14, Endian.little), 40);
+    expect(data.getInt32(18, Endian.little), 3);
+    expect(data.getInt32(22, Endian.little), 4);
+    expect(data.getUint16(26, Endian.little), 1);
+    expect(data.getUint16(28, Endian.little), 24);
+    expect(data.getUint32(30, Endian.little), 0);
+    expect(data.getUint32(10, Endian.little), 54);
+    expect(bmpBytes.length, 54 + 12 * 4);
+    expect(() => validateBmpBytes(bmpBytes), returnsNormally);
   });
 
   test('omits patient ID in standalone mode', () async {
-    final xml = await write(XmlPhotoPayloadFormat.bmpBase64, patientId: null);
+    final result = await writePatientPhotoXml(
+      destination: File('${tempDirectory.path}/standalone.xml'),
+      patientId: null,
+      bmpBytes: bmpBytes,
+    );
+    final xml = await result.readAsString();
     expect(xml, isNot(contains('<PATIENTS_ID>')));
     expect(xml, contains('<data_image>'));
   });
@@ -106,13 +96,9 @@ void main() {
     expect(await file.exists(), isFalse);
   });
 
-  Future<String> write(XmlPhotoPayloadFormat format, {int? patientId = 12345}) async {
-    final result = await writePatientPhotoXml(
-      destination: File('${tempDirectory.path}/${format.name}.xml'),
-      patientId: patientId,
-      bmpBytes: bmpBytes,
-      payloadFormat: format,
-    );
-    return result.readAsString();
-  }
+  test('rejects BMP profiles other than 24-bit BI_RGB', () {
+    final invalid = Uint8List.fromList(bmpBytes);
+    ByteData.sublistView(invalid).setUint16(28, 32, Endian.little);
+    expect(() => validateBmpBytes(invalid), throwsArgumentError);
+  });
 }

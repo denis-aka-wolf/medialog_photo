@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:medialog_photo/photo_workflow.dart';
@@ -40,9 +42,13 @@ void main() {
       expect(bytes.take(2), orderedEquals([0x42, 0x4D]));
       expect(decoded!.width, 3);
       expect(decoded.height, 4);
+      final header = ByteData.sublistView(bytes);
+      expect(header.getUint16(28, Endian.little), 24);
+      expect(header.getUint32(30, Endian.little), 0);
+      expect(header.getUint32(14, Endian.little), 40);
     });
 
-    test('applies brightness before JPEG encoding', () {
+    test('applies brightness before BMP encoding', () {
       final source = img.Image(width: 8, height: 8);
       for (var y = 0; y < source.height; y++) {
         for (var x = 0; x < source.width; x++) {
