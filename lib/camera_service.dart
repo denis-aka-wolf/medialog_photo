@@ -90,6 +90,9 @@ class _PluginCameraSession implements CameraSession {
 
 /// Keeps the existing user-friendly permission message at the plugin boundary.
 String cameraErrorMessage(Object error) {
+  if (error is StateError) {
+    return error.message.toString();
+  }
   if (error is plugin.CameraException) {
     if (error.code.toLowerCase().contains('denied')) {
       return 'Нет доступа к камере. Проверьте разрешения Windows.';
