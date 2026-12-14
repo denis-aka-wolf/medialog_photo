@@ -4,7 +4,7 @@ import 'package:medialog_photo/photo_workflow.dart';
 
 void main() {
   group('decodeCapturedPhoto', () {
-    test('decodes, orients and crops a captured image to 3:4', () {
+    test('decodes and crops a captured image to 3:4', () {
       final source = img.Image(width: 8, height: 4);
       for (var x = 0; x < source.width; x++) {
         for (var y = 0; y < source.height; y++) {
