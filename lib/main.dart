@@ -2,13 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:camera/camera.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'camera_service.dart';
 import 'photo_workflow.dart';
 import 'photo_saving.dart';
 
@@ -58,9 +58,14 @@ class AppLaunchConfig {
 }
 
 class MedialogPhotoApp extends StatefulWidget {
-  const MedialogPhotoApp({super.key, required this.launchConfig});
+  const MedialogPhotoApp({
+    super.key,
+    required this.launchConfig,
+    this.cameraGateway,
+  });
 
   final AppLaunchConfig launchConfig;
+  final CameraGateway? cameraGateway;
 
   @override
   State<MedialogPhotoApp> createState() => _MedialogPhotoAppState();
@@ -126,6 +131,7 @@ class _MedialogPhotoAppState extends State<MedialogPhotoApp> {
     themeMode: _themeMode,
     home: CameraWorkspace(
       launchConfig: widget.launchConfig,
+      cameraGateway: widget.cameraGateway,
       isDarkTheme: _themeMode == ThemeMode.dark,
       onThemeModeChanged: _setThemeMode,
       themeError: _themeError,
@@ -156,9 +162,11 @@ class CameraWorkspace extends StatefulWidget {
     required this.isDarkTheme,
     required this.onThemeModeChanged,
     this.themeError,
+    this.cameraGateway,
   });
 
   final AppLaunchConfig launchConfig;
+  final CameraGateway? cameraGateway;
   final bool isDarkTheme;
   final Future<void> Function(ThemeMode mode) onThemeModeChanged;
   final String? themeError;
@@ -168,8 +176,9 @@ class CameraWorkspace extends StatefulWidget {
 }
 
 class _CameraWorkspaceState extends State<CameraWorkspace> {
-  CameraController? _camera;
-  List<CameraDescription> _cameras = [];
+  CameraSession? _camera;
+  late final CameraGateway _cameraGateway;
+  List<CameraDevice> _cameras = [];
   int _selectedCamera = 0;
   bool _busy = false;
   bool _saving = false;
@@ -190,6 +199,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     super.initState();
     _directory = widget.launchConfig.outputDirectory ?? '';
     _message = widget.launchConfig.error;
+    _cameraGateway = widget.cameraGateway ?? PluginCameraGateway();
     _loadCameras();
   }
 
@@ -199,9 +209,9 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       _error = null;
     });
     try {
-      _cameras = await availableCameras();
+      _cameras = await _cameraGateway.availableDevices();
       if (_cameras.isEmpty) {
-        throw CameraException('no_camera', 'Веб-камера не найдена.');
+        throw StateError('Веб-камера не найдена.');
       }
       _selectedCamera = _selectedCamera.clamp(0, _cameras.length - 1);
       await _startCamera();
@@ -216,25 +226,11 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     final previous = _camera;
     _camera = null;
     await previous?.dispose();
-    final controller = CameraController(
-      _cameras[_selectedCamera],
-      ResolutionPreset.veryHigh,
-      enableAudio: false,
-    );
-    _camera = controller;
-    await controller.initialize();
+    _camera = await _cameraGateway.open(_cameras[_selectedCamera]);
     if (mounted) setState(() {});
   }
 
-  String _cameraError(Object error) {
-    if (error is CameraException) {
-      if (error.code.toLowerCase().contains('denied')) {
-        return 'Нет доступа к камере. Проверьте разрешения Windows.';
-      }
-      return error.description ?? error.code;
-    }
-    return error.toString();
-  }
+  String _cameraError(Object error) => cameraErrorMessage(error);
 
   Future<void> _selectCamera(int? index) async {
     if (index == null || index == _selectedCamera) return;
@@ -254,11 +250,10 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
 
   Future<void> _capture() async {
     final camera = _camera;
-    if (camera == null || !camera.value.isInitialized || _busy) return;
+    if (camera == null || !camera.isInitialized || _busy) return;
     setState(() => _busy = true);
     try {
-      final shot = await camera.takePicture();
-      final bytes = await File(shot.path).readAsBytes();
+      final bytes = await camera.capture();
       final portrait = decodeCapturedPhoto(bytes);
       setState(() {
         _working = portrait;
@@ -615,12 +610,12 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       );
     }
     final camera = _camera;
-    if (camera == null || !camera.value.isInitialized) {
+    if (camera == null || !camera.isInitialized) {
       return const Center(child: Text('Подключение к камере…'));
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final ratio = camera.value.aspectRatio;
+        final ratio = camera.aspectRatio;
         var previewWidth = constraints.maxWidth;
         var previewHeight = previewWidth / ratio;
         if (previewHeight > constraints.maxHeight) {
@@ -634,7 +629,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CameraPreview(camera),
+                camera.buildPreview(),
                 const IgnorePointer(
                   child: CustomPaint(painter: PortraitFramePainter()),
                 ),
