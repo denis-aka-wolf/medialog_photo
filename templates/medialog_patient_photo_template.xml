@@ -1,9 +1,27 @@
-<?xml version="1.0" encoding="windows-1251"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <RootData>
   <DATA_PATIENT_PHOTO>
     <record>
       <PATIENTS_ID>{{PATIENTS_ID}}</PATIENTS_ID>
-      <FOTO>{{FOTO_BASE64}}</FOTO>
+      <data_image_base64>{{BMP_BASE64}}</data_image_base64>
+      <data_image_bmp_hex>{{BMP_HEX}}</data_image_bmp_hex>
+      <data_image_bmp_byte>{{BMP_DECIMAL_BYTES}}</data_image_bmp_byte>
+      <image_width>{{IMAGE_WIDTH}}</image_width>
+      <image_height>{{IMAGE_HEIGHT}}</image_height>
+      <image_bits_per_pixel>{{IMAGE_BITS_PER_PIXEL}}</image_bits_per_pixel>
+      <image_color_planes>{{IMAGE_COLOR_PLANES}}</image_color_planes>
+      <image_compression>{{IMAGE_COMPRESSION}}</image_compression>
+      <image_compression_code>{{IMAGE_COMPRESSION_CODE}}</image_compression_code>
+      <image_pixel_offset>{{IMAGE_PIXEL_OFFSET}}</image_pixel_offset>
+      <image_dib_header_size>{{IMAGE_DIB_HEADER_SIZE}}</image_dib_header_size>
+      <image_row_stride>{{IMAGE_ROW_STRIDE}}</image_row_stride>
+      <image_data_size>{{IMAGE_DATA_SIZE}}</image_data_size>
+      <image_file_size>{{IMAGE_FILE_SIZE}}</image_file_size>
+      <image_format>{{IMAGE_FORMAT}}</image_format>
+      <image_mime_type>{{IMAGE_MIME_TYPE}}</image_mime_type>
+      <image_orientation>{{IMAGE_ORIENTATION}}</image_orientation>
+      <image_x_pixels_per_meter>{{IMAGE_X_PIXELS_PER_METER}}</image_x_pixels_per_meter>
+      <image_y_pixels_per_meter>{{IMAGE_Y_PIXELS_PER_METER}}</image_y_pixels_per_meter>
     </record>
   </DATA_PATIENT_PHOTO>
 </RootData>
