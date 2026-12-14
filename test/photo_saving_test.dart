@@ -50,9 +50,11 @@ void main() {
     expect(await result.jpegFile.exists(), isTrue);
     expect(await result.xmlFile!.exists(), isTrue);
     expect(
-      result.jpegFile.uri.pathSegments.last.replaceAll('.jpg', ''),
+      result.jpegFile.uri.pathSegments.last.replaceAll('.jpeg', ''),
       result.xmlFile!.uri.pathSegments.last.replaceAll('.xml', ''),
     );
+    expect(result.jpegFile.path, endsWith('12345.jpeg'));
+    expect(result.xmlFile!.path, endsWith('12345.xml'));
 
     final xml = await result.xmlFile!.readAsString();
     expect(xml, contains('<PATIENTS_ID>12345</PATIENTS_ID>'));
@@ -62,7 +64,7 @@ void main() {
     expect(base64Decode(payload), orderedEquals(bytes));
   });
 
-  test('does not overwrite an existing photo with the same timestamp', () async {
+  test('replaces the existing patient photo using stable patient filenames', () async {
     final service = PhotoSavingService(clock: () => fixedTime);
     final firstBytes = [1, 2, 3];
     final secondBytes = [4, 5, 6];
@@ -78,11 +80,12 @@ void main() {
       jpegBytes: secondBytes,
     );
 
-    expect(first.jpegFile.path, isNot(second.jpegFile.path));
-    expect(first.xmlFile!.path, isNot(second.xmlFile!.path));
-    expect(await first.jpegFile.readAsBytes(), orderedEquals(firstBytes));
+    expect(first.jpegFile.path, second.jpegFile.path);
+    expect(first.xmlFile!.path, second.xmlFile!.path);
+    expect(second.jpegFile.path, endsWith('10.jpeg'));
+    expect(second.xmlFile!.path, endsWith('10.xml'));
     expect(await second.jpegFile.readAsBytes(), orderedEquals(secondBytes));
-    expect(second.jpegFile.path, endsWith('Photo_20261214_123456_789_1.jpg'));
+    expect(await tempDirectory.list().length, 2);
   });
 
   test('removes the JPEG if XML creation fails', () async {
