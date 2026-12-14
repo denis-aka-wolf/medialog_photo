@@ -10,7 +10,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
 
-    await tester.pumpWidget(const MedialogPhotoApp());
+    await tester.pumpWidget(const MedialogPhotoApp(launchConfig: AppLaunchConfig()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -32,7 +32,7 @@ void main() {
     );
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(const MedialogPhotoApp());
+    await tester.pumpWidget(const MedialogPhotoApp(launchConfig: AppLaunchConfig()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
