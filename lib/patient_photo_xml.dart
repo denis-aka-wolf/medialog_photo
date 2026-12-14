@@ -46,10 +46,11 @@ void validateBmpBytes(List<int> bytes) {
   }
 }
 
-/// Writes BMP data in several textual XML representations for import testing.
+/// Writes one BMP image to XML in Base64, hexadecimal and decimal-byte forms.
 ///
-/// XML 1.0 cannot contain arbitrary binary bytes in a text node. Therefore
-/// data_image_bmp_byte is a comma-separated decimal byte list, not raw binary.
+/// The primary data_image element retains the original Base64 representation.
+/// XML 1.0 cannot contain arbitrary binary bytes in a text node, so the byte
+/// representation is a comma-separated decimal list, not a raw binary node.
 Future<File> writePatientPhotoXml({
   required File destination,
   required int? patientId,
@@ -64,7 +65,10 @@ Future<File> writePatientPhotoXml({
   final bytes = Uint8List.fromList(bmpBytes);
   final data = ByteData.sublistView(bytes);
   final payloadBase64 = base64Encode(bytes);
-  final payloadHex = bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join().toUpperCase();
+  final payloadHex = bytes
+      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+      .join()
+      .toUpperCase();
   final payloadDecimal = bytes.join(',');
   final width = data.getInt32(18, Endian.little);
   final signedHeight = data.getInt32(22, Endian.little);
@@ -80,16 +84,20 @@ Future<File> writePatientPhotoXml({
   final yPixelsPerMeter = data.getInt32(42, Endian.little);
   final patientIdElement = patientId == null
       ? ''
-      : '      <PATIENTS_ID>$patientId</PATIENTS_ID>\n';
+      : '      <PATIENTS_ID>$patientId</PATIENTS_ID>\\n';
   final xml = '''<?xml version="1.0" encoding="UTF-8"?>
 <RootData>
   <DATA_PATIENT_PHOTO>
     <record>
-$patientIdElement      <data_image_base64>$payloadBase64</data_image_base64>
+$patientIdElement      <data_image>$payloadBase64</data_image>
+      <data_image_base64>$payloadBase64</data_image_base64>
       <data_image_bmp_hex>$payloadHex</data_image_bmp_hex>
       <data_image_bmp_byte>$payloadDecimal</data_image_bmp_byte>
       <image_width>$width</image_width>
       <image_height>$height</image_height>
+      <image_format>BMP</image_format>
+      <image_mime_type>image/bmp</image_mime_type>
+      <image_size_bytes>${bytes.length}</image_size_bytes>
       <image_bits_per_pixel>$bitsPerPixel</image_bits_per_pixel>
       <image_color_planes>$planes</image_color_planes>
       <image_compression>BI_RGB</image_compression>
@@ -99,8 +107,6 @@ $patientIdElement      <data_image_base64>$payloadBase64</data_image_base64>
       <image_row_stride>$rowStride</image_row_stride>
       <image_data_size>$imageDataSize</image_data_size>
       <image_file_size>${bytes.length}</image_file_size>
-      <image_format>BMP</image_format>
-      <image_mime_type>image/bmp</image_mime_type>
       <image_orientation>${signedHeight > 0 ? 'bottom-up' : 'top-down'}</image_orientation>
       <image_x_pixels_per_meter>$xPixelsPerMeter</image_x_pixels_per_meter>
       <image_y_pixels_per_meter>$yPixelsPerMeter</image_y_pixels_per_meter>
@@ -120,7 +126,6 @@ $patientIdElement      <data_image_base64>$payloadBase64</data_image_base64>
   }
 }
 
-
 /// Returns the byte values that can be represented as XML 1.0 character
 /// references. NUL and most C0 controls are deliberately excluded by XML 1.0.
 List<int> ansiStringXmlProbeBytes() => [
@@ -131,9 +136,8 @@ List<int> ansiStringXmlProbeBytes() => [
 ];
 
 /// Writes a diagnostic XML record whose data_image value consists of numeric
-/// character references. The importer should pass the parsed characters to
-/// TBlobField.SetAsString. This probes the XML/AnsiString conversion only; it
-/// is not a photograph and cannot represent forbidden XML 1.0 control bytes.
+/// character references. This probes XML/AnsiString conversion only; it is
+/// not a photograph and cannot represent forbidden XML 1.0 control bytes.
 Future<File> writeAnsiStringXmlProbe({
   required File destination,
   required int patientId,
