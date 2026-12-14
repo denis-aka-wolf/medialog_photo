@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:image/image.dart' as img;
 
 import 'photo_processing.dart';
@@ -6,7 +8,7 @@ import 'photo_processing.dart';
 ///
 /// A [FormatException] is thrown when [bytes] do not contain a supported image.
 img.Image decodeCapturedPhoto(List<int> bytes) {
-  final decoded = img.decodeImage(bytes);
+  final decoded = img.decodeImage(Uint8List.fromList(bytes));
   if (decoded == null) {
     throw const FormatException('Не удалось декодировать фотографию.');
   }
@@ -19,7 +21,7 @@ img.Image decodeCapturedPhoto(List<int> bytes) {
 ///
 /// The source image is never modified. Adjustment values use the same 0..2
 /// range as the UI sliders, where 1.0 means no change.
-List<int> encodeEditedPhoto({
+Uint8List encodeEditedPhoto({
   required img.Image source,
   double brightness = 1,
   double contrast = 1,
