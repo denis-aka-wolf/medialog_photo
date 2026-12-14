@@ -1,0 +1,95 @@
+import 'dart:io';
+
+import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+
+import 'patient_photo_xml.dart';
+
+typedef PatientPhotoXmlWriter = Future<File> Function({
+  required File destination,
+  required int patientId,
+  required List<int> jpegBytes,
+});
+
+class PhotoSaveResult {
+  const PhotoSaveResult({required this.jpegFile, this.xmlFile});
+
+  final File jpegFile;
+  final File? xmlFile;
+}
+
+class PhotoSavingService {
+  PhotoSavingService({
+    DateTime Function()? clock,
+    PatientPhotoXmlWriter? xmlWriter,
+  }) : _clock = clock ?? DateTime.now,
+       _xmlWriter = xmlWriter ?? writePatientPhotoXml;
+
+  final DateTime Function() _clock;
+  final PatientPhotoXmlWriter _xmlWriter;
+
+  Future<PhotoSaveResult> save({
+    required String directory,
+    required List<int> jpegBytes,
+    int? patientId,
+  }) async {
+    if (jpegBytes.isEmpty) {
+      throw ArgumentError('JPEG data is empty.');
+    }
+    if (patientId != null && patientId <= 0) {
+      throw ArgumentError.value(patientId, 'patientId', 'Must be positive.');
+    }
+    if (directory.trim().isEmpty) {
+      throw ArgumentError.value(directory, 'directory', 'Must not be empty.');
+    }
+
+    final targetDirectory = Directory(directory);
+    await targetDirectory.create(recursive: true);
+
+    final timestamp = DateFormat('yyyyMMdd_HHmmss_SSS').format(_clock());
+    var suffix = 0;
+    late File jpegFile;
+    late File? xmlFile;
+    while (true) {
+      final suffixText = suffix == 0 ? '' : '_$suffix';
+      final filename = 'Photo_$timestamp$suffixText.jpg';
+      jpegFile = File(p.join(directory, filename));
+      xmlFile = patientId == null
+          ? null
+          : File(p.join(directory, p.setExtension(filename, '.xml')));
+
+      if (!await jpegFile.exists() &&
+          (xmlFile == null || !await xmlFile.exists())) {
+        break;
+      }
+      suffix++;
+    }
+
+    await jpegFile.writeAsBytes(jpegBytes, flush: true);
+
+    if (patientId == null) {
+      return PhotoSaveResult(jpegFile: jpegFile);
+    }
+
+    try {
+      final savedXml = await _xmlWriter(
+        destination: xmlFile!,
+        patientId: patientId,
+        jpegBytes: jpegBytes,
+      );
+      return PhotoSaveResult(jpegFile: jpegFile, xmlFile: savedXml);
+    } catch (_) {
+      try {
+        if (await jpegFile.exists()) await jpegFile.delete();
+      } catch (_) {
+        // Preserve the XML error as the primary failure.
+      }
+      try {
+        if (await xmlFile!.exists()) await xmlFile.delete();
+      } catch (_) {
+        // Preserve the XML error as the primary failure.
+      }
+      rethrow;
+    }
+  }
+}
