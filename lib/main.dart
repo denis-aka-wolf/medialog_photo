@@ -283,7 +283,12 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       await _startCamera();
     } catch (e, stackTrace) {
       await AppLogger.error('Camera discovery or startup failed', error: e, stackTrace: stackTrace);
-      if (mounted) setState(() => _error = _cameraError(e));
+      if (mounted) {
+        setState(() {
+          _error = _cameraError(e);
+          _lastCameraErrorWasAccessDenied = isCameraAccessDenied(e);
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -305,18 +310,53 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
 
   String _cameraError(Object error) => cameraErrorMessage(error);
 
+  bool get _cameraAccessDenied =>
+      _error != null && _lastCameraErrorWasAccessDenied;
+
+  bool _lastCameraErrorWasAccessDenied = false;
+
+  Future<void> _openWindowsPrivacySettings({required bool microphone}) async {
+    if (!Platform.isWindows) return;
+    final page = microphone ? 'privacy-microphone' : 'privacy-webcam';
+    try {
+      await AppLogger.info('Opening Windows privacy settings', {'page': page});
+      await Process.start(
+        'cmd.exe',
+        ['/c', 'start', '', 'ms-settings:$page'],
+        runInShell: true,
+      );
+    } catch (error, stackTrace) {
+      await AppLogger.error(
+        'Failed to open Windows privacy settings',
+        error: error,
+        stackTrace: stackTrace,
+        data: {'page': page},
+      );
+      if (mounted) {
+        setState(() => _message =
+            'Не удалось открыть настройки Windows. Откройте их вручную через «Параметры».');
+      }
+    }
+  }
+
   Future<void> _selectCamera(int? index) async {
     if (index == null || index == _selectedCamera) return;
     setState(() {
       _selectedCamera = index;
       _busy = true;
       _error = null;
+      _lastCameraErrorWasAccessDenied = false;
     });
     try {
       await _startCamera();
     } catch (e, stackTrace) {
       await AppLogger.error('Camera selection failed', error: e, stackTrace: stackTrace);
-      if (mounted) setState(() => _error = _cameraError(e));
+      if (mounted) {
+        setState(() {
+          _error = _cameraError(e);
+          _lastCameraErrorWasAccessDenied = isCameraAccessDenied(e);
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -705,25 +745,91 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_error != null && !_hasPhoto) {
+      final denied = _cameraAccessDenied;
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.videocam_off_rounded,
-                size: 42,
-                color: Theme.of(context).colorScheme.error,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
-              const SizedBox(height: 12),
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 14),
-              FilledButton(
-                onPressed: _loadCameras,
-                child: const Text('Повторить подключение'),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.videocam_off_rounded,
+                    size: 42,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    denied ? 'Нет доступа к камере' : 'Не удалось подключить камеру',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    denied
+                        ? 'Windows не предоставила приложению доступ к камере. Проверьте разрешения в настройках конфиденциальности.'
+                        : _error!,
+                    textAlign: TextAlign.center,
+                  ),
+                  if (denied) ...[
+                    const SizedBox(height: 18),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Как включить доступ в Windows',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '1. Откройте «Параметры Windows» → «Конфиденциальность и безопасность» → «Камера» (в Windows 10: «Конфиденциальность» → «Камера»).\n'
+                        '2. Включите «Доступ к камере».\n'
+                        '3. Включите «Разрешить приложениям доступ к камере» и «Разрешить классическим приложениям доступ к камере».',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: () => _openWindowsPrivacySettings(microphone: false),
+                      icon: const Icon(Icons.settings_outlined),
+                      label: const Text('Открыть настройки камеры'),
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      onPressed: () => _openWindowsPrivacySettings(microphone: true),
+                      icon: const Icon(Icons.mic_none_rounded, size: 18),
+                      label: const Text('Настройки доступа к микрофону'),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Микрофон сейчас не используется приложением для съёмки.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _loadCameras,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Повторить подключение'),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       );
