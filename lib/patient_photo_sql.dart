@@ -33,7 +33,7 @@ WHERE PATIENTS_ID = $patientId;
 
   final temporary = File('${destination.path}.tmp');
   try {
-    await temporary.writeAsString(sql, encoding: const SystemEncoding(), flush: true);
+    await temporary.writeAsString(sql, flush: true);
     if (await destination.exists()) await destination.delete();
     return await temporary.rename(destination.path);
   } catch (_) {
