@@ -16,7 +16,7 @@ void main() {
     expect(xml, contains('<PATIENTS_ID>12345</PATIENTS_ID>'));
     expect(xml, isNot(contains('<DATA1_ID>')));
     expect(xml, contains('encoding="windows-1251"'));
-    final payload = RegExp(r'<PHOTO_BLOB>([^<]+)</PHOTO_BLOB>').firstMatch(xml)!.group(1)!;
+    final payload = RegExp(r'<data_image>([^<]+)</data_image>').firstMatch(xml)!.group(1)!;
     expect(base64Decode(payload), orderedEquals(bytes));
   });
 
@@ -24,7 +24,7 @@ void main() {
     final result = await writePatientPhotoXml(destination: File('${tempDirectory.path}/medialog_photo.xml'), patientId: null, bmpBytes: img.encodeBmp(img.Image(width: 2, height: 2)));
     final xml = await result.readAsString();
     expect(xml, isNot(contains('<PATIENTS_ID>')));
-    expect(xml, contains('<PHOTO_BLOB>'));
+    expect(xml, contains('<data_image>'));
   });
 
   test('overwrites an existing XML file', () async {
