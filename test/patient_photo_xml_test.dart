@@ -21,7 +21,7 @@ void main() {
   });
 
   test('omits patient ID in standalone mode', () async {
-    final result = await writePatientPhotoXml(destination: File('${tempDirectory.path}/medialog_photo.xml'), patientId: null, bmpBytes: [0xFF, 0xD8, 0xFF, 0xD9]);
+    final result = await writePatientPhotoXml(destination: File('${tempDirectory.path}/medialog_photo.xml'), patientId: null, bmpBytes: img.encodeBmp(img.Image(width: 2, height: 2)));
     final xml = await result.readAsString();
     expect(xml, isNot(contains('<PATIENTS_ID>')));
     expect(xml, contains('<PHOTO_BLOB>'));
