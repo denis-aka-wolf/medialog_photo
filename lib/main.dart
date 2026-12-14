@@ -15,6 +15,7 @@ import 'app_logger.dart';
 import 'camera_service.dart';
 import 'photo_workflow.dart';
 import 'photo_saving.dart';
+import 'patient_photo_xml.dart';
 
 const _darkThemePreferenceKey = 'darkThemeEnabled';
 
@@ -450,6 +451,62 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     if (selected != null && mounted) setState(() => _directory = selected);
   }
 
+  Future<XmlPhotoPayloadFormat?> _chooseXmlPayloadFormat() async {
+    var selected = XmlPhotoPayloadFormat.bmpBase64;
+    return showDialog<XmlPhotoPayloadFormat>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Формат данных изображения'),
+          scrollable: true,
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Выберите способ представления одного и того же BMP в XML.'),
+                ),
+                const SizedBox(height: 10),
+                ...XmlPhotoPayloadFormat.values.map(
+                  (format) => RadioListTile<XmlPhotoPayloadFormat>(
+                    value: format,
+                    groupValue: selected,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(format.title),
+                    subtitle: Text(format.description),
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => selected = value);
+                    },
+                  ),
+                ),
+                const Divider(),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Непосредственные бинарные байты нельзя поместить в текстовый XML-элемент без специального механизма импорта. Здесь проверяются текстовые представления BMP/DIB.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Отмена'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, selected),
+              child: const Text('Сохранить'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _save() async {
     final source = _working;
     if (source == null || _saving) return;
@@ -457,6 +514,9 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       setState(() => _message = widget.launchConfig.error);
       return;
     }
+
+    final payloadFormat = await _chooseXmlPayloadFormat();
+    if (payloadFormat == null || !mounted) return;
 
     setState(() => _saving = true);
     try {
@@ -469,18 +529,24 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       final targetDirectory = _directory.isNotEmpty
           ? _directory
           : _defaultOutputDirectory;
-      await AppLogger.info('Photo saving started', {'directory': targetDirectory, 'medialogMode': widget.launchConfig.isMedialogMode});
+      await AppLogger.info('Photo saving started', {
+        'directory': targetDirectory,
+        'medialogMode': widget.launchConfig.isMedialogMode,
+        'payloadFormat': payloadFormat.name,
+        'bmpBytes': bmpBytes.length,
+      });
       final result = await _photoSavingService.save(
         directory: targetDirectory,
         patientId: widget.launchConfig.patientId,
         bmpBytes: bmpBytes,
+        payloadFormat: payloadFormat,
       );
 
       if (mounted) {
         setState(() {
           _message = widget.launchConfig.patientId != null
-              ? 'XML с фотографией сохранён для пациента ${widget.launchConfig.patientId}: ${result.xmlFile.path}'
-              : 'XML с фотографией сохранён: ${result.xmlFile.path}';
+              ? 'XML (${payloadFormat.title}) сохранён для пациента ${widget.launchConfig.patientId}: ${result.xmlFile.path}'
+              : 'XML (${payloadFormat.title}) сохранён: ${result.xmlFile.path}';
         });
       }
     } catch (e, stackTrace) {

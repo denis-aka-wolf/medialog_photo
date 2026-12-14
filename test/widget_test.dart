@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:medialog_photo/camera_service.dart';
 import 'package:medialog_photo/main.dart';
 import 'package:medialog_photo/photo_saving.dart';
+import 'package:medialog_photo/patient_photo_xml.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpFrames(WidgetTester tester, {int frames = 10}) async {
@@ -35,7 +36,9 @@ void main() {
     await tester.tap(find.text('Сделать фото'));
     await _pumpFrames(tester);
     await tester.tap(find.text('Сохранить'));
-
+    await tester.pump();
+    expect(find.text('BMP / Base64'), findsOneWidget);
+    await tester.tap(find.text('Сохранить').last);
     await _pumpFrames(tester, frames: 2);
 
     expect(savingService.called, isTrue);
@@ -46,7 +49,7 @@ void main() {
     expect(find.text('Каталог задан параметром запуска Medialog'), findsOneWidget);
     expect(find.text('Выбрать папку'), findsNothing);
     expect(
-      find.textContaining('XML с фотографией сохранён для пациента 42'),
+      find.textContaining('XML (BMP / Base64) сохранён для пациента 42'),
       findsOneWidget,
     );
     expect(find.textContaining('test-output/medialog_photo.xml'), findsOneWidget);
@@ -151,6 +154,7 @@ class ImmediatePhotoSavingService extends PhotoSavingService {
     required String directory,
     required List<int> bmpBytes,
     int? patientId,
+    XmlPhotoPayloadFormat payloadFormat = XmlPhotoPayloadFormat.bmpBase64,
   }) async {
     called = true;
     lastDirectory = directory;
