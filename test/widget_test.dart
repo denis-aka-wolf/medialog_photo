@@ -6,7 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:medialog_photo/main.dart';
 
-void main() {\n
+void main() {
+
   testWidgets('captures a photo through the injected camera gateway', (
     tester,
   ) async {
@@ -38,7 +39,12 @@ void main() {\n
   ) async {
     SharedPreferences.setMockInitialValues({});
 
-    await tester.pumpWidget(\n      MedialogPhotoApp(\n        launchConfig: const AppLaunchConfig(),\n        cameraGateway: FakeCameraGateway(),\n      ),\n    );
+    await tester.pumpWidget(
+      MedialogPhotoApp(
+        launchConfig: const AppLaunchConfig(),
+        cameraGateway: FakeCameraGateway(),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -60,7 +66,12 @@ void main() {\n
     );
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(\n      MedialogPhotoApp(\n        launchConfig: const AppLaunchConfig(),\n        cameraGateway: FakeCameraGateway(),\n      ),\n    );
+    await tester.pumpWidget(
+      MedialogPhotoApp(
+        launchConfig: const AppLaunchConfig(),
+        cameraGateway: FakeCameraGateway(),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
