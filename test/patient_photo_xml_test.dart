@@ -135,4 +135,35 @@ void main() {
     ByteData.sublistView(invalid).setUint16(28, 32, Endian.little);
     expect(() => validateBmpBytes(invalid), throwsArgumentError);
   });
+
+  test('writes XML character-reference probe for every XML-safe byte', () async {
+    final result = await writeAnsiStringXmlProbe(
+      destination: File('${tempDirectory.path}/medialog_photo.xml'),
+      patientId: 12345,
+    );
+    final xml = await result.readAsString();
+    final bytes = ansiStringXmlProbeBytes();
+
+    expect(bytes, hasLength(227));
+    expect(bytes.take(4), [0x09, 0x0A, 0x0D, 0x20]);
+    expect(bytes.last, 0xFF);
+    expect(xml, contains('<PATIENTS_ID>12345</PATIENTS_ID>'));
+    expect(
+      xml,
+      contains('<data_image>${bytes.map((byte) => '&#x${byte.toRadixString(16).padLeft(2, '0').toUpperCase()};').join()}</data_image>'),
+    );
+    expect(xml, isNot(contains('&#x00;')));
+    expect(xml, isNot(contains('&#x01;')));
+  });
+
+  test('rejects invalid patient ID for AnsiString probe', () async {
+    await expectLater(
+      writeAnsiStringXmlProbe(
+        destination: File('${tempDirectory.path}/probe.xml'),
+        patientId: 0,
+      ),
+      throwsArgumentError,
+    );
+  });
+
 }
