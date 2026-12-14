@@ -45,19 +45,26 @@ std::wstring GetTimestamp() {
 void EnsureLogDirectory() {
   if (!g_log_directory.empty()) return;
 
-  wchar_t base[MAX_PATH]{};
-  DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", base, MAX_PATH);
-  if (length == 0 || length >= MAX_PATH) {
-    length = GetTempPathW(MAX_PATH, base);
-    if (length == 0 || length >= MAX_PATH) return;
-  }
+  wchar_t candidates[2][MAX_PATH]{};
+  DWORD length =
+      GetEnvironmentVariableW(L"LOCALAPPDATA", candidates[0], MAX_PATH);
+  if (length == 0 || length >= MAX_PATH) candidates[0][0] = L'\\0';
 
-  std::error_code error;
-  const auto directory =
-      std::filesystem::path(base) / L"MedialogPhoto" / L"logs" /
-      GetDateStamp();
-  std::filesystem::create_directories(directory, error);
-  if (!error) g_log_directory = directory.wstring();
+  length = GetTempPathW(MAX_PATH, candidates[1]);
+  if (length == 0 || length >= MAX_PATH) candidates[1][0] = L'\\0';
+
+  for (const auto& base : candidates) {
+    if (base[0] == L'\\0') continue;
+    std::error_code error;
+    const auto directory =
+        std::filesystem::path(base) / L"MedialogPhoto" / L"logs" /
+        GetDateStamp();
+    std::filesystem::create_directories(directory, error);
+    if (!error) {
+      g_log_directory = directory.wstring();
+      return;
+    }
+  }
 }
 
 void NativeLog(const std::wstring& message) {
