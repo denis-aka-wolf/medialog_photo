@@ -119,3 +119,50 @@ $patientIdElement      <data_image_base64>$payloadBase64</data_image_base64>
     rethrow;
   }
 }
+
+
+/// Returns the byte values that can be represented as XML 1.0 character
+/// references. NUL and most C0 controls are deliberately excluded by XML 1.0.
+List<int> ansiStringXmlProbeBytes() => [
+  0x09,
+  0x0A,
+  0x0D,
+  ...List<int>.generate(0xE0, (index) => index + 0x20),
+];
+
+/// Writes a diagnostic XML record whose data_image value consists of numeric
+/// character references. The importer should pass the parsed characters to
+/// TBlobField.SetAsString. This probes the XML/AnsiString conversion only; it
+/// is not a photograph and cannot represent forbidden XML 1.0 control bytes.
+Future<File> writeAnsiStringXmlProbe({
+  required File destination,
+  required int patientId,
+}) async {
+  if (patientId <= 0) {
+    throw ArgumentError.value(patientId, 'patientId', 'Must be positive.');
+  }
+
+  final payload = ansiStringXmlProbeBytes()
+      .map((byte) => '&#x${byte.toRadixString(16).padLeft(2, '0').toUpperCase()};')
+      .join();
+  final xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<RootData>
+  <DATA_PATIENT_PHOTO>
+    <record>
+      <PATIENTS_ID>$patientId</PATIENTS_ID>
+      <data_image>$payload</data_image>
+    </record>
+  </DATA_PATIENT_PHOTO>
+</RootData>
+''';
+
+  final temporary = File('${destination.path}.tmp');
+  try {
+    await temporary.writeAsBytes(utf8.encode(xml), flush: true);
+    if (await destination.exists()) await destination.delete();
+    return await temporary.rename(destination.path);
+  } catch (_) {
+    if (await temporary.exists()) await temporary.delete();
+    rethrow;
+  }
+}
