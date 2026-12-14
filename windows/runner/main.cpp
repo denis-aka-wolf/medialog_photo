@@ -77,7 +77,7 @@ void NativeLog(const std::wstring& message) {
                             OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (file == INVALID_HANDLE_VALUE) return;
 
-  const std::wstring line = L"[" + GetTimestamp() + L"] " + message + L"\\r\\n";
+  const std::wstring line = L"[" + GetTimestamp() + L"] " + message + L"\r\n";
   DWORD written = 0;
   WriteFile(file, line.data(),
             static_cast<DWORD>(line.size() * sizeof(wchar_t)), &written,
@@ -135,7 +135,15 @@ LONG WINAPI NativeVectoredExceptionHandler(EXCEPTION_POINTERS* exception) {
   wchar_t message[128]{};
   swprintf_s(message, L"VECTORED WINDOWS EXCEPTION: 0x%08lX", code);
   NativeLog(message);
-  WriteCrashDump(exception);
+
+  // Avoid generating dumps for ordinary, handled first-chance exceptions.
+  if (code == EXCEPTION_ACCESS_VIOLATION ||
+      code == EXCEPTION_IN_PAGE_ERROR ||
+      code == EXCEPTION_STACK_OVERFLOW ||
+      code == EXCEPTION_ILLEGAL_INSTRUCTION ||
+      code == EXCEPTION_INT_DIVIDE_BY_ZERO) {
+    WriteCrashDump(exception);
+  }
   return EXCEPTION_CONTINUE_SEARCH;
 }
 
