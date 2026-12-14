@@ -48,13 +48,13 @@ void EnsureLogDirectory() {
   wchar_t candidates[2][MAX_PATH]{};
   DWORD length =
       GetEnvironmentVariableW(L"LOCALAPPDATA", candidates[0], MAX_PATH);
-  if (length == 0 || length >= MAX_PATH) candidates[0][0] = L'\\0';
+  if (length == 0 || length >= MAX_PATH) candidates[0][0] = L'\0';
 
   length = GetTempPathW(MAX_PATH, candidates[1]);
-  if (length == 0 || length >= MAX_PATH) candidates[1][0] = L'\\0';
+  if (length == 0 || length >= MAX_PATH) candidates[1][0] = L'\0';
 
   for (const auto& base : candidates) {
-    if (base[0] == L'\\0') continue;
+    if (base[0] == L'\0') continue;
     std::error_code error;
     const auto directory =
         std::filesystem::path(base) / L"MedialogPhoto" / L"logs" /
