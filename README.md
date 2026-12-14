@@ -52,7 +52,7 @@ flutter build windows --release
 .\medialog_photo.exe
 ```
 
-По умолчанию JPEG сохраняется в:
+По умолчанию XML сохраняется в:
 
 `%USERPROFILE%\Pictures\Medialog Photo`
 
