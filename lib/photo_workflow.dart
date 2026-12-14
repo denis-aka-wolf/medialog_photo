@@ -68,9 +68,9 @@ Uint8List encodeBmp24Bit(img.Image image) {
     for (var x = 0; x < width; x++) {
       final pixel = image.getPixel(x, y);
       final offset = rowStart + x * 3;
-      bytes[offset] = pixel.b.toInt().clamp(0, 255);
-      bytes[offset + 1] = pixel.g.toInt().clamp(0, 255);
-      bytes[offset + 2] = pixel.r.toInt().clamp(0, 255);
+      bytes[offset] = pixel.b.toInt().clamp(0, 255).toInt();
+      bytes[offset + 1] = pixel.g.toInt().clamp(0, 255).toInt();
+      bytes[offset + 2] = pixel.r.toInt().clamp(0, 255).toInt();
     }
   }
 
