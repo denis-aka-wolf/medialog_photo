@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart' as plugin;
-import 'package:flutter/widgets.dart';\n\nimport 'app_logger.dart';
+import 'package:flutter/widgets.dart';
+
+import 'app_logger.dart';
 
 /// Camera metadata exposed to the UI without leaking plugin-specific types.
 class CameraDevice {
@@ -34,7 +36,9 @@ class PluginCameraGateway implements CameraGateway {
 
   @override
   Future<List<CameraDevice>> availableDevices() async {
-    await AppLogger.info('camera.availableCameras called');\n    _cameras = await plugin.availableCameras();\n    await AppLogger.info('camera.availableCameras returned', {'count': _cameras.length, 'devices': _cameras.map((camera) => camera.name).join('; ')});
+    await AppLogger.info('camera.availableCameras called');
+    _cameras = await plugin.availableCameras();
+    await AppLogger.info('camera.availableCameras returned', {'count': _cameras.length, 'devices': _cameras.map((camera) => camera.name).join('; ')});
     return [
       for (var index = 0; index < _cameras.length; index++)
         CameraDevice(id: '$index', name: _cameras[index].name),
@@ -48,7 +52,8 @@ class PluginCameraGateway implements CameraGateway {
       throw StateError('Выбранная веб-камера больше недоступна.');
     }
 
-    await AppLogger.info('Creating CameraController', {'camera': _cameras[index].name, 'resolution': 'veryHigh'});\n    final controller = plugin.CameraController(
+    await AppLogger.info('Creating CameraController', {'camera': _cameras[index].name, 'resolution': 'veryHigh'});
+    final controller = plugin.CameraController(
       _cameras[index],
       plugin.ResolutionPreset.veryHigh,
       enableAudio: false,
@@ -56,8 +61,10 @@ class PluginCameraGateway implements CameraGateway {
     final session = _PluginCameraSession(controller);
     try {
       await controller.initialize();
+      await AppLogger.info('CameraController.initialize succeeded', {'camera': _cameras[index].name, 'previewSize': controller.value.previewSize?.toString()});
       return session;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      await AppLogger.error('CameraController.initialize failed', error: error, stackTrace: stackTrace, data: {'camera': _cameras[index].name});
       await session.dispose();
       rethrow;
     }
@@ -80,8 +87,12 @@ class _PluginCameraSession implements CameraSession {
 
   @override
   Future<List<int>> capture() async {
-    await AppLogger.debug('Camera takePicture started');\n    final shot = await _controller.takePicture();\n    await AppLogger.debug('Camera takePicture returned', {'path': shot.path});
-    final bytes = await File(shot.path).readAsBytes();\n    await AppLogger.debug('Captured image read', {'bytes': bytes.length});\n    return bytes;
+    await AppLogger.debug('Camera takePicture started');
+    final shot = await _controller.takePicture();
+    await AppLogger.debug('Camera takePicture returned', {'path': shot.path});
+    final bytes = await File(shot.path).readAsBytes();
+    await AppLogger.debug('Captured image read', {'bytes': bytes.length});
+    return bytes;
   }
 
   @override
