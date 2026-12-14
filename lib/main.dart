@@ -495,25 +495,30 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                   fit: BoxFit.contain,
                 ),
                 const SizedBox(width: 13),
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Медиалог Фото',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Медиалог Фото',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Фотографирование пациента',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ],
+                      SizedBox(height: 2),
+                      Text(
+                        'Фотографирование пациента',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
-                const Spacer(),
               ],
             ),
           ),
