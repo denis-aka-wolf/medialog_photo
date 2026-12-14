@@ -70,6 +70,15 @@ flutter build windows --release
 
 Подробности и ограничения формата описаны в [документации интеграции](docs/MEDIALOG_INTEGRATION.md).
 
+## Скриншоты
+
+В каталоге [`docs/`](docs/) находятся иллюстрации интерфейса и настройки интеграции:
+
+- [`LOGO.png`](docs/LOGO.png) — логотип приложения.
+- [`PHOTO.PNG`](docs/PHOTO.PNG) — интерфейс съёмки в светлой теме.
+- [`PHOTO_DARK.PNG`](docs/PHOTO_DARK.PNG) — интерфейс съёмки в тёмной теме.
+- [`PHOTO_BLOB.PNG`](docs/PHOTO_BLOB.PNG) — пример настройки поля `BLOB` и параметра `custom` для передачи изображения.
+
 ## Документация
 
 - [Руководство пользователя](docs/USER_GUIDE.md)

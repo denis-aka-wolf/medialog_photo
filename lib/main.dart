@@ -433,17 +433,11 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
             padding: EdgeInsets.zero,
             child: Row(
               children: [
-                Container(
+                Image.asset(
+                  'assets/app_icon.png',
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1D4F91),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.camera_alt_rounded,
-                    color: Colors.white,
-                  ),
+                  fit: BoxFit.contain,
                 ),
                 const SizedBox(width: 13),
                 const Column(
