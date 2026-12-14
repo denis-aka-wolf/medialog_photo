@@ -9,7 +9,7 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'photo_processing.dart';
+import 'photo_workflow.dart';
 import 'photo_saving.dart';
 
 const _darkThemePreferenceKey = 'darkThemeEnabled';
@@ -259,12 +259,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     try {
       final shot = await camera.takePicture();
       final bytes = await File(shot.path).readAsBytes();
-      final decoded = img.decodeImage(bytes);
-      if (decoded == null) {
-        throw Exception('Не удалось декодировать фотографию.');
-      }
-      final oriented = img.bakeOrientation(decoded);
-      final portrait = cropToPortrait34(oriented);
+      final portrait = decodeCapturedPhoto(bytes);
       setState(() {
         _working = portrait;
         _resetEdits();
@@ -340,8 +335,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
 
     setState(() => _saving = true);
     try {
-      final output = img.adjustColor(
-        source.clone(),
+      final jpegBytes = encodeEditedPhoto(
+        source: source,
         brightness: _brightness,
         contrast: _contrast,
         saturation: _saturation,
@@ -353,7 +348,6 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               'Pictures',
               'Medialog Photo',
             );
-      final jpegBytes = img.encodeJpg(output, quality: 94);
       final result = await PhotoSavingService().save(
         directory: targetDirectory,
         patientId: widget.launchConfig.isMedialogMode
