@@ -18,7 +18,7 @@ import 'photo_saving.dart';
 
 const _darkThemePreferenceKey = 'darkThemeEnabled';
 
-Future<void> main() async {
+Future<void> main(List<String> arguments) async {
   await AppLogger.initialize();
 
   await runZonedGuarded<Future<void>>(() async {
@@ -56,7 +56,7 @@ Future<void> main() async {
         await AppLogger.info('Main window shown');
       },
     );
-    final launchConfig = AppLaunchConfig.parse(Platform.executableArguments);
+    final launchConfig = AppLaunchConfig.parse(arguments);
     if (launchConfig.error != null) {
       await AppLogger.warning('Invalid launch arguments', {'error': launchConfig.error});
     }
@@ -82,11 +82,11 @@ class AppLaunchConfig {
   final String? outputDirectory;
   final String? error;
 
-  bool get isMedialogMode => patientId != null && outputDirectory != null;
+  bool get isMedialogMode => patientId != null || outputDirectory != null;
 
   factory AppLaunchConfig.parse(List<String> arguments) {
     if (arguments.isEmpty) return const AppLaunchConfig();
-    if (arguments.length != 2) {
+    if (arguments.length > 2) {
       return const AppLaunchConfig(
         error: 'Неверные параметры запуска. Ожидаются PATIENTS_ID и каталог.',
       );
@@ -97,15 +97,19 @@ class AppLaunchConfig {
     final isDigitsOnly =
         patientIdText.isNotEmpty &&
         patientIdText.codeUnits.every((code) => code >= 48 && code <= 57);
-    final directory = arguments[1].trim();
     if (!isDigitsOnly || patientId == null || patientId <= 0) {
       return const AppLaunchConfig(
         error:
             'Первый параметр должен быть положительным числовым PATIENTS_ID.',
       );
     }
-    if (directory.isEmpty) {
-      return const AppLaunchConfig(error: 'Не указан каталог для сохранения.');
+
+    String? directory;
+    if (arguments.length == 2) {
+      directory = arguments[1].trim();
+      if (directory.isEmpty) {
+        return const AppLaunchConfig(error: 'Не указан каталог для сохранения.');
+      }
     }
 
     return AppLaunchConfig(patientId: patientId, outputDirectory: directory);
@@ -255,10 +259,19 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
 
   bool get _hasPhoto => _working != null;
 
+  bool get _outputDirectoryIsFixed =>
+      widget.launchConfig.outputDirectory != null;
+
+  String get _defaultOutputDirectory => p.join(
+    Platform.environment['USERPROFILE'] ?? Directory.current.path,
+    'Pictures',
+    'Medialog Photo',
+  );
+
   @override
   void initState() {
     super.initState();
-    _directory = widget.launchConfig.outputDirectory ?? '';
+    _directory = widget.launchConfig.outputDirectory ?? _defaultOutputDirectory;
     _message = widget.launchConfig.error;
     _cameraGateway = widget.cameraGateway ?? PluginCameraGateway();
     _photoSavingService = widget.photoSavingService ?? PhotoSavingService();
@@ -430,7 +443,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
   }
 
   Future<void> _chooseDirectory() async {
-    if (widget.launchConfig.isMedialogMode) return;
+    if (_outputDirectoryIsFixed) return;
     final selected = await FilePicker.platform.getDirectoryPath(
       dialogTitle: 'Выберите папку для фотографий',
     );
@@ -455,17 +468,11 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       );
       final targetDirectory = _directory.isNotEmpty
           ? _directory
-          : p.join(
-              Platform.environment['USERPROFILE'] ?? Directory.current.path,
-              'Pictures',
-              'Medialog Photo',
-            );
+          : _defaultOutputDirectory;
       await AppLogger.info('Photo saving started', {'directory': targetDirectory, 'medialogMode': widget.launchConfig.isMedialogMode});
       final result = await _photoSavingService.save(
         directory: targetDirectory,
-        patientId: widget.launchConfig.isMedialogMode
-            ? widget.launchConfig.patientId
-            : null,
+        patientId: widget.launchConfig.patientId,
         jpegBytes: jpegBytes,
       );
 
@@ -999,21 +1006,34 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (widget.launchConfig.patientId != null) ...[
+                  Text(
+                    'PATIENTS_ID',
+                    style: TextStyle(fontSize: 12, color: _mutedTextColor),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    widget.launchConfig.patientId.toString(),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 Text(
                   'Папка фотографий',
                   style: TextStyle(fontSize: 12, color: _mutedTextColor),
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  _directory.isEmpty
-                      ? 'Изображения\\Medialog Photo'
-                      : _directory,
+                  _directory,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12),
                 ),
                 const SizedBox(height: 8),
-                if (!widget.launchConfig.isMedialogMode)
+                if (!_outputDirectoryIsFixed)
                   OutlinedButton.icon(
                     onPressed: _chooseDirectory,
                     icon: const Icon(Icons.folder_open, size: 17),
