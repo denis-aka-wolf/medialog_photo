@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'patient_photo_sql.dart';
 import 'patient_photo_xml.dart';
 
 typedef PatientPhotoXmlWriter = Future<File> Function({
@@ -10,17 +11,28 @@ typedef PatientPhotoXmlWriter = Future<File> Function({
   required List<int> bmpBytes,
 });
 
+typedef PatientPhotoSqlWriter = Future<File> Function({
+  required File destination,
+  required int patientId,
+  required List<int> bmpBytes,
+});
+
 class PhotoSaveResult {
-  const PhotoSaveResult({required this.xmlFile});
+  const PhotoSaveResult({required this.xmlFile, this.sqlFile});
 
   final File xmlFile;
+  final File? sqlFile;
 }
 
 class PhotoSavingService {
-  PhotoSavingService({PatientPhotoXmlWriter? xmlWriter})
-    : _xmlWriter = xmlWriter ?? writePatientPhotoXml;
+  PhotoSavingService({
+    PatientPhotoXmlWriter? xmlWriter,
+    PatientPhotoSqlWriter? sqlWriter,
+  }) : _xmlWriter = xmlWriter ?? writePatientPhotoXml,
+       _sqlWriter = sqlWriter ?? writePatientPhotoSql;
 
   final PatientPhotoXmlWriter _xmlWriter;
+  final PatientPhotoSqlWriter _sqlWriter;
 
   Future<PhotoSaveResult> save({
     required String directory,
@@ -37,12 +49,23 @@ class PhotoSavingService {
     }
 
     await Directory(directory).create(recursive: true);
-    final destination = File(p.join(directory, 'medialog_photo.xml'));
-    final saved = await _xmlWriter(
-      destination: destination,
+    final xmlDestination = File(p.join(directory, 'medialog_photo.xml'));
+    final savedXml = await _xmlWriter(
+      destination: xmlDestination,
       patientId: patientId,
       bmpBytes: bmpBytes,
     );
-    return PhotoSaveResult(xmlFile: saved);
+
+    File? savedSql;
+    if (patientId != null) {
+      final sqlDestination = File(p.join(directory, 'medialog_photo.sql'));
+      savedSql = await _sqlWriter(
+        destination: sqlDestination,
+        patientId: patientId,
+        bmpBytes: bmpBytes,
+      );
+    }
+
+    return PhotoSaveResult(xmlFile: savedXml, sqlFile: savedSql);
   }
 }
