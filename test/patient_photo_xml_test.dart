@@ -37,7 +37,7 @@ void main() {
     expect(xml, isNot(contains('<DATA1_ID>')));
     expect(xml, contains('encoding="UTF-8"'));
     expect(base64Decode(payloadFrom(xml)), orderedEquals(bmpBytes));
-    expect(xmlBytes, startsWith(utf8.encode('<?xml')));
+    expect(utf8.decode(xmlBytes.take(5).toList()), '<?xml');
   });
 
   test('supports DIB Base64 without the 14-byte BMP file header', () async {
