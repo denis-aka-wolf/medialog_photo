@@ -24,10 +24,10 @@ void main() {
     }
   });
 
-  String payloadFrom(String xml) =>
-      RegExp(r'<data_image>([\s\S]*?)</data_image>').firstMatch(xml)!.group(1)!;
+  String elementFrom(String xml, String name) =>
+      RegExp('<$name>([\\s\\S]*?)</$name>').firstMatch(xml)!.group(1)!;
 
-  test('writes reversible BMP Base64 as UTF-8 XML', () async {
+  test('writes reversible Base64, hex and decimal-byte BMP payloads', () async {
     final result = await writePatientPhotoXml(
       destination: File('${tempDirectory.path}/medialog_photo.xml'),
       patientId: 12345,
@@ -38,8 +38,40 @@ void main() {
     expect(xml, contains('<PATIENTS_ID>12345</PATIENTS_ID>'));
     expect(xml, isNot(contains('<DATA1_ID>')));
     expect(xml, contains('encoding="UTF-8"'));
-    expect(base64Decode(payloadFrom(xml)), orderedEquals(bmpBytes));
+
+    expect(base64Decode(elementFrom(xml, 'data_image_base64')), orderedEquals(bmpBytes));
+    final hex = elementFrom(xml, 'data_image_bmp_hex');
+    expect(hex, bmpBytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join().toUpperCase());
+    final decimalBytes = elementFrom(xml, 'data_image_bmp_byte')
+        .split(',')
+        .map(int.parse)
+        .toList();
+    expect(decimalBytes, orderedEquals(bmpBytes));
+    expect(decimalBytes.every((byte) => byte >= 0 && byte <= 255), isTrue);
     expect(utf8.decode(xmlBytes.take(5).toList()), '<?xml');
+  });
+
+  test('writes BMP dimensions and technical metadata', () async {
+    final result = await writePatientPhotoXml(
+      destination: File('${tempDirectory.path}/metadata.xml'),
+      patientId: 12345,
+      bmpBytes: bmpBytes,
+    );
+    final xml = await result.readAsString();
+    final data = ByteData.sublistView(Uint8List.fromList(bmpBytes));
+    expect(elementFrom(xml, 'image_width'), data.getInt32(18, Endian.little).toString());
+    expect(elementFrom(xml, 'image_height'), data.getInt32(22, Endian.little).abs().toString());
+    expect(elementFrom(xml, 'image_bits_per_pixel'), '24');
+    expect(elementFrom(xml, 'image_color_planes'), '1');
+    expect(elementFrom(xml, 'image_compression'), 'BI_RGB');
+    expect(elementFrom(xml, 'image_compression_code'), '0');
+    expect(elementFrom(xml, 'image_pixel_offset'), '54');
+    expect(elementFrom(xml, 'image_dib_header_size'), '40');
+    expect(elementFrom(xml, 'image_data_size'), data.getUint32(34, Endian.little).toString());
+    expect(elementFrom(xml, 'image_file_size'), bmpBytes.length.toString());
+    expect(elementFrom(xml, 'image_format'), 'BMP');
+    expect(elementFrom(xml, 'image_mime_type'), 'image/bmp');
+    expect(elementFrom(xml, 'image_orientation'), 'bottom-up');
   });
 
   test('encodes the exact 24-bit BI_RGB BMP profile', () {
@@ -64,7 +96,9 @@ void main() {
     );
     final xml = await result.readAsString();
     expect(xml, isNot(contains('<PATIENTS_ID>')));
-    expect(xml, contains('<data_image>'));
+    expect(xml, contains('<data_image_base64>'));
+    expect(xml, contains('<data_image_bmp_hex>'));
+    expect(xml, contains('<data_image_bmp_byte>'));
   });
 
   test('overwrites an existing XML file', () async {
