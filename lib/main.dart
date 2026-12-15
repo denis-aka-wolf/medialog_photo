@@ -21,6 +21,7 @@ const _darkThemePreferenceKey = 'darkThemeEnabled';
 const _resizeEnabledPreferenceKey = 'resizePhotoEnabled';
 const _resizeWidthPreferenceKey = 'resizePhotoWidth';
 const _resizeHeightPreferenceKey = 'resizePhotoHeight';
+const _closeAfterSavePreferenceKey = 'closeAfterPhotoSave';
 const _photoFrameAspectRatio = 3 / 4;
 const _defaultResizeWidth = 900;
 const _defaultResizeHeight = 1200;
@@ -266,6 +267,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
   double _contrast = 1;
   double _saturation = 1;
   bool _resizeEnabled = false;
+  bool _closeAfterSave = false;
   int _resizeWidth = _defaultResizeWidth;
   int _resizeHeight = _defaultResizeHeight;
 
@@ -301,6 +303,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       final height = (width / _photoFrameAspectRatio).round();
       setState(() {
         _resizeEnabled = preferences.getBool(_resizeEnabledPreferenceKey) ?? false;
+        _closeAfterSave = preferences.getBool(_closeAfterSavePreferenceKey) ?? false;
         _resizeWidth = width;
         _resizeHeight = height;
       });
@@ -477,6 +480,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     final widthController = TextEditingController(text: '$_resizeWidth');
     final heightController = TextEditingController(text: '$_resizeHeight');
     var enabled = _resizeEnabled;
+    var closeAfterSave = _closeAfterSave;
     var width = _resizeWidth;
     var height = _resizeHeight;
     const ratio = _photoFrameAspectRatio;
@@ -498,6 +502,13 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                   title: const Text('Уменьшать размер фотографии'),
                   value: enabled,
                   onChanged: (value) => updateDialog(() => enabled = value ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Закрывать приложение после сохранения'),
+                  value: closeAfterSave,
+                  onChanged: (value) => updateDialog(() => closeAfterSave = value ?? false),
                 ),
                 const SizedBox(height: 12),
                 Text('Размер после уменьшения (пиксели)', style: Theme.of(context).textTheme.labelLarge),
@@ -580,12 +591,14 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     height = enteredHeight;
     setState(() {
       _resizeEnabled = enabled;
+      _closeAfterSave = closeAfterSave;
       _resizeWidth = width;
       _resizeHeight = height;
     });
     try {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setBool(_resizeEnabledPreferenceKey, enabled);
+      await preferences.setBool(_closeAfterSavePreferenceKey, closeAfterSave);
       await preferences.setInt(_resizeWidthPreferenceKey, width);
       await preferences.setInt(_resizeHeightPreferenceKey, height);
     } catch (error, stackTrace) {
@@ -644,6 +657,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               : 'XML (BMP 24-bit / Base64) сохранён: ${result.xmlFile.path}';
         });
       }
+      if (_closeAfterSave) await windowManager.close();
     } catch (e, stackTrace) {
       await AppLogger.error('Photo saving failed', error: e, stackTrace: stackTrace);
       if (mounted) setState(() => _message = 'Ошибка сохранения: $e');
