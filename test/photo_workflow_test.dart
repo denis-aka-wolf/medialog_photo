@@ -71,6 +71,20 @@ void main() {
       expect(header.getUint32(14, Endian.little), 40);
     });
 
+    test('resizes output to the requested dimensions', () {
+      final source = img.Image(width: 60, height: 80);
+
+      final bytes = encodeEditedPhoto(
+        source: source,
+        outputWidth: 300,
+        outputHeight: 400,
+      );
+      final decoded = img.decodeImage(bytes)!;
+
+      expect(decoded.width, 300);
+      expect(decoded.height, 400);
+    });
+
     test('applies brightness before BMP encoding', () {
       final source = img.Image(width: 8, height: 8);
       for (var y = 0; y < source.height; y++) {
