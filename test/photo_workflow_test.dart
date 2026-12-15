@@ -21,6 +21,29 @@ void main() {
       expect(result.height, 4);
     });
 
+    test('removes black top and bottom bars before making the 3:4 crop', () {
+      final source = img.Image(width: 80, height: 100);
+      for (var y = 0; y < source.height; y++) {
+        for (var x = 0; x < source.width; x++) {
+          final isBar = y < 10 || y >= 90;
+          source.setPixelRgb(
+            x,
+            y,
+            isBar ? 0 : 180,
+            isBar ? 0 : 120,
+            isBar ? 0 : 80,
+          );
+        }
+      }
+
+      final result = decodeCapturedPhoto(img.encodeJpg(source, quality: 100));
+
+      expect(result.width, 60);
+      expect(result.height, 80);
+      expect(result.getPixel(30, 0).r, greaterThan(100));
+      expect(result.getPixel(30, 79).r, greaterThan(100));
+    });
+
     test('rejects bytes that are not a supported image', () {
       expect(
         () => decodeCapturedPhoto([1, 2, 3, 4, 5]),
@@ -46,6 +69,48 @@ void main() {
       expect(header.getUint16(28, Endian.little), 24);
       expect(header.getUint32(30, Endian.little), 0);
       expect(header.getUint32(14, Endian.little), 40);
+    });
+
+    test('resizes output to the requested dimensions', () {
+      final source = img.Image(width: 600, height: 800);
+
+      final bytes = encodeEditedPhoto(
+        source: source,
+        outputWidth: 300,
+        outputHeight: 400,
+      );
+      final decoded = img.decodeImage(bytes)!;
+
+      expect(decoded.width, 300);
+      expect(decoded.height, 400);
+    });
+
+    test('preserves the source aspect ratio inside the configured bounds', () {
+      final source = img.Image(width: 600, height: 900);
+
+      final bytes = encodeEditedPhoto(
+        source: source,
+        outputWidth: 300,
+        outputHeight: 400,
+      );
+      final decoded = img.decodeImage(bytes)!;
+
+      expect(decoded.width, 267);
+      expect(decoded.height, 400);
+    });
+
+    test('does not enlarge images smaller than the configured maximum', () {
+      final source = img.Image(width: 60, height: 80);
+
+      final bytes = encodeEditedPhoto(
+        source: source,
+        outputWidth: 300,
+        outputHeight: 400,
+      );
+      final decoded = img.decodeImage(bytes)!;
+
+      expect(decoded.width, 60);
+      expect(decoded.height, 80);
     });
 
     test('applies brightness before BMP encoding', () {

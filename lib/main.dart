@@ -18,6 +18,15 @@ import 'photo_saving.dart';
 import 'patient_photo_xml.dart';
 
 const _darkThemePreferenceKey = 'darkThemeEnabled';
+const _resizeEnabledPreferenceKey = 'resizePhotoEnabled';
+const _resizeWidthPreferenceKey = 'resizePhotoWidth';
+const _resizeHeightPreferenceKey = 'resizePhotoHeight';
+const _closeAfterSavePreferenceKey = 'closeAfterPhotoSave';
+const _photoFrameAspectRatio = 3 / 4;
+const _defaultResizeWidth = 900;
+const _defaultResizeHeight = 1200;
+const _maxResizeHeight = 20000;
+const _maxResizeWidth = 15000;
 
 Future<void> main(List<String> arguments) async {
   await AppLogger.initialize();
@@ -257,6 +266,10 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
   double _brightness = 1;
   double _contrast = 1;
   double _saturation = 1;
+  bool _resizeEnabled = false;
+  bool _closeAfterSave = false;
+  int _resizeWidth = _defaultResizeWidth;
+  int _resizeHeight = _defaultResizeHeight;
 
   bool get _hasPhoto => _working != null;
 
@@ -276,7 +289,27 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     _message = widget.launchConfig.error;
     _cameraGateway = widget.cameraGateway ?? PluginCameraGateway();
     _photoSavingService = widget.photoSavingService ?? PhotoSavingService();
+    _loadPhotoSizeSettings();
     _loadCameras();
+  }
+
+  Future<void> _loadPhotoSizeSettings() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      final storedWidth = preferences.getInt(_resizeWidthPreferenceKey) ?? _defaultResizeWidth;
+      final validWidth = storedWidth >= 1 && storedWidth <= _maxResizeWidth;
+      final width = validWidth ? storedWidth : _defaultResizeWidth;
+      final height = (width / _photoFrameAspectRatio).round();
+      setState(() {
+        _resizeEnabled = preferences.getBool(_resizeEnabledPreferenceKey) ?? false;
+        _closeAfterSave = preferences.getBool(_closeAfterSavePreferenceKey) ?? false;
+        _resizeWidth = width;
+        _resizeHeight = height;
+      });
+    } catch (error, stackTrace) {
+      await AppLogger.error('Failed to load photo size settings', error: error, stackTrace: stackTrace);
+    }
   }
 
   Future<void> _loadCameras() async {
@@ -443,6 +476,137 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     });
   }
 
+  Future<void> _openPhotoSizeSettings() async {
+    final widthController = TextEditingController(text: '$_resizeWidth');
+    final heightController = TextEditingController(text: '$_resizeHeight');
+    var enabled = _resizeEnabled;
+    var closeAfterSave = _closeAfterSave;
+    var width = _resizeWidth;
+    var height = _resizeHeight;
+    const ratio = _photoFrameAspectRatio;
+
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, updateDialog) => AlertDialog(
+          title: const Text('Настройки фотографии'),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Уменьшать размер фотографии'),
+                  value: enabled,
+                  onChanged: (value) => updateDialog(() => enabled = value ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Закрывать приложение после сохранения'),
+                  value: closeAfterSave,
+                  onChanged: (value) => updateDialog(() => closeAfterSave = value ?? false),
+                ),
+                const SizedBox(height: 12),
+                Text('Размер после уменьшения (пиксели)', style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: widthController,
+                        enabled: enabled,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Ширина', suffixText: 'px'),
+                        onChanged: (value) {
+                          final parsed = int.tryParse(value);
+                          if (parsed == null || parsed < 1 || parsed > _maxResizeWidth) return;
+                          final nextHeight = (parsed / ratio).round();
+                          updateDialog(() => height = nextHeight);
+                          heightController.value = TextEditingValue(
+                            text: '$nextHeight',
+                            selection: TextSelection.collapsed(offset: '$nextHeight'.length),
+                          );
+                          width = parsed;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: heightController,
+                        enabled: enabled,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Высота', suffixText: 'px'),
+                        onChanged: (value) {
+                          final parsed = int.tryParse(value);
+                          if (parsed == null || parsed < 1 || parsed > _maxResizeHeight) return;
+                          final nextWidth = (parsed * ratio).round();
+                          updateDialog(() => width = nextWidth);
+                          widthController.value = TextEditingValue(
+                            text: '$nextWidth',
+                            selection: TextSelection.collapsed(offset: '$nextWidth'.length),
+                          );
+                          height = parsed;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('Пропорции сохраняются автоматически.', style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Отмена')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Сохранить')),
+          ],
+        ),
+      ),
+    );
+
+    if (shouldSave != true || !mounted) {
+      widthController.dispose();
+      heightController.dispose();
+      return;
+    }
+    final enteredWidth = int.tryParse(widthController.text);
+    final enteredHeight = int.tryParse(heightController.text);
+    widthController.dispose();
+    heightController.dispose();
+    if (enteredWidth == null ||
+        enteredHeight == null ||
+        enteredWidth < 1 ||
+        enteredHeight < 1 ||
+        enteredWidth > _maxResizeWidth ||
+        enteredHeight > _maxResizeHeight) {
+      setState(() => _message = 'Укажите ширину и высоту от 1 до 20000 пикселей.');
+      return;
+    }
+    width = enteredWidth;
+    height = enteredHeight;
+    setState(() {
+      _resizeEnabled = enabled;
+      _closeAfterSave = closeAfterSave;
+      _resizeWidth = width;
+      _resizeHeight = height;
+    });
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool(_resizeEnabledPreferenceKey, enabled);
+      await preferences.setBool(_closeAfterSavePreferenceKey, closeAfterSave);
+      await preferences.setInt(_resizeWidthPreferenceKey, width);
+      await preferences.setInt(_resizeHeightPreferenceKey, height);
+    } catch (error, stackTrace) {
+      await AppLogger.error('Failed to save photo size settings', error: error, stackTrace: stackTrace);
+      if (mounted) setState(() => _message = 'Не удалось сохранить настройки размера: $error');
+    }
+  }
+
   Future<void> _chooseDirectory() async {
     if (_outputDirectoryIsFixed) return;
     final selected = await FilePicker.platform.getDirectoryPath(
@@ -466,6 +630,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
         brightness: _brightness,
         contrast: _contrast,
         saturation: _saturation,
+        outputWidth: _resizeEnabled ? _resizeWidth : null,
+        outputHeight: _resizeEnabled ? _resizeHeight : null,
       );
       validateBmpBytes(bmpBytes);
       final targetDirectory = _directory.isNotEmpty
@@ -491,6 +657,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
               : 'XML (BMP 24-bit / Base64) сохранён: ${result.xmlFile.path}';
         });
       }
+      if (_closeAfterSave) await windowManager.close();
     } catch (e, stackTrace) {
       await AppLogger.error('Photo saving failed', error: e, stackTrace: stackTrace);
       if (mounted) setState(() => _message = 'Ошибка сохранения: $e');
@@ -607,7 +774,13 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
             onChanged: _hasPhoto ? null : _selectCamera,
           ),
         ),
-      const SizedBox(width: 8),
+      const SizedBox(width: 4),
+      IconButton(
+        tooltip: 'Настройки фотографии',
+        onPressed: _openPhotoSizeSettings,
+        icon: const Icon(Icons.settings_outlined),
+      ),
+      const SizedBox(width: 4),
       IconButton(
         tooltip: widget.isDarkTheme
             ? 'Переключить на светлую тему'
