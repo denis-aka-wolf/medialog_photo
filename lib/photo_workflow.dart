@@ -40,12 +40,19 @@ Uint8List encodeEditedPhoto({
     if (outputWidth < 1 || outputHeight < 1) {
       throw ArgumentError('Output dimensions must be positive.');
     }
-    adjusted = img.copyResize(
-      adjusted,
-      width: outputWidth,
-      height: outputHeight,
-      interpolation: img.Interpolation.average,
-    );
+    var scale = outputWidth / adjusted.width;
+    final heightScale = outputHeight / adjusted.height;
+    if (heightScale < scale) scale = heightScale;
+    if (scale > 1) scale = 1;
+
+    if (scale < 1) {
+      adjusted = img.copyResize(
+        adjusted,
+        width: (adjusted.width * scale).round().clamp(1, outputWidth),
+        height: (adjusted.height * scale).round().clamp(1, outputHeight),
+        interpolation: img.Interpolation.average,
+      );
+    }
   }
   return encodeBmp24Bit(adjusted);
 }
