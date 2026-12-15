@@ -290,10 +290,16 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     try {
       final preferences = await SharedPreferences.getInstance();
       if (!mounted) return;
+      final storedWidth = preferences.getInt(_resizeWidthPreferenceKey) ?? 900;
+      final storedHeight = preferences.getInt(_resizeHeightPreferenceKey) ?? 1200;
+      final validDimensions = storedWidth >= 1 &&
+          storedHeight >= 1 &&
+          storedWidth <= 20000 &&
+          storedHeight <= 20000;
       setState(() {
         _resizeEnabled = preferences.getBool(_resizeEnabledPreferenceKey) ?? false;
-        _resizeWidth = preferences.getInt(_resizeWidthPreferenceKey) ?? 900;
-        _resizeHeight = preferences.getInt(_resizeHeightPreferenceKey) ?? 1200;
+        _resizeWidth = validDimensions ? storedWidth : 900;
+        _resizeHeight = validDimensions ? storedHeight : 1200;
       });
     } catch (error, stackTrace) {
       await AppLogger.error('Failed to load photo size settings', error: error, stackTrace: stackTrace);
