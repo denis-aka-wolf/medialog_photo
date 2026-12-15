@@ -549,13 +549,26 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
       ),
     );
 
+    if (shouldSave != true || !mounted) {
+      widthController.dispose();
+      heightController.dispose();
+      return;
+    }
+    final enteredWidth = int.tryParse(widthController.text);
+    final enteredHeight = int.tryParse(heightController.text);
     widthController.dispose();
     heightController.dispose();
-    if (shouldSave != true || !mounted) return;
-    if (width < 1 || height < 1 || width > 20000 || height > 20000) {
+    if (enteredWidth == null ||
+        enteredHeight == null ||
+        enteredWidth < 1 ||
+        enteredHeight < 1 ||
+        enteredWidth > 20000 ||
+        enteredHeight > 20000) {
       setState(() => _message = 'Укажите ширину и высоту от 1 до 20000 пикселей.');
       return;
     }
+    width = enteredWidth;
+    height = enteredHeight;
     setState(() {
       _resizeEnabled = enabled;
       _resizeWidth = width;
