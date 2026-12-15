@@ -38,7 +38,7 @@ img.Image removeHorizontalLetterbox(img.Image source) {
 bool _isBlackLetterboxRow(img.Image image, int y) {
   var sampled = 0;
   var dark = 0;
-  final step = (image.width / 256).ceil().clamp(1, image.width);
+  final step = (image.width / 256).ceil().clamp(1, image.width).toInt();
 
   for (var x = 0; x < image.width; x += step) {
     final pixel = image.getPixel(x, y);
