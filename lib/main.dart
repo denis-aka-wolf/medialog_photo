@@ -21,6 +21,11 @@ const _darkThemePreferenceKey = 'darkThemeEnabled';
 const _resizeEnabledPreferenceKey = 'resizePhotoEnabled';
 const _resizeWidthPreferenceKey = 'resizePhotoWidth';
 const _resizeHeightPreferenceKey = 'resizePhotoHeight';
+const _photoFrameAspectRatio = 3 / 4;
+const _defaultResizeWidth = 900;
+const _defaultResizeHeight = 1200;
+const _maxResizeHeight = 20000;
+const _maxResizeWidth = 15000;
 
 Future<void> main(List<String> arguments) async {
   await AppLogger.initialize();
@@ -261,8 +266,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
   double _contrast = 1;
   double _saturation = 1;
   bool _resizeEnabled = false;
-  int _resizeWidth = 900;
-  int _resizeHeight = 1200;
+  int _resizeWidth = _defaultResizeWidth;
+  int _resizeHeight = _defaultResizeHeight;
 
   bool get _hasPhoto => _working != null;
 
@@ -290,16 +295,14 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     try {
       final preferences = await SharedPreferences.getInstance();
       if (!mounted) return;
-      final storedWidth = preferences.getInt(_resizeWidthPreferenceKey) ?? 900;
-      final storedHeight = preferences.getInt(_resizeHeightPreferenceKey) ?? 1200;
-      final validDimensions = storedWidth >= 1 &&
-          storedHeight >= 1 &&
-          storedWidth <= 20000 &&
-          storedHeight <= 20000;
+      final storedWidth = preferences.getInt(_resizeWidthPreferenceKey) ?? _defaultResizeWidth;
+      final validWidth = storedWidth >= 1 && storedWidth <= _maxResizeWidth;
+      final width = validWidth ? storedWidth : _defaultResizeWidth;
+      final height = (width / _photoFrameAspectRatio).round();
       setState(() {
         _resizeEnabled = preferences.getBool(_resizeEnabledPreferenceKey) ?? false;
-        _resizeWidth = validDimensions ? storedWidth : 900;
-        _resizeHeight = validDimensions ? storedHeight : 1200;
+        _resizeWidth = width;
+        _resizeHeight = height;
       });
     } catch (error, stackTrace) {
       await AppLogger.error('Failed to load photo size settings', error: error, stackTrace: stackTrace);
@@ -476,7 +479,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
     var enabled = _resizeEnabled;
     var width = _resizeWidth;
     var height = _resizeHeight;
-    final ratio = width / height;
+    const ratio = _photoFrameAspectRatio;
 
     final shouldSave = await showDialog<bool>(
       context: context,
@@ -509,7 +512,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                         decoration: const InputDecoration(labelText: 'Ширина', suffixText: 'px'),
                         onChanged: (value) {
                           final parsed = int.tryParse(value);
-                          if (parsed == null || parsed < 1 || parsed > 20000) return;
+                          if (parsed == null || parsed < 1 || parsed > _maxResizeWidth) return;
                           final nextHeight = (parsed / ratio).round();
                           updateDialog(() => height = nextHeight);
                           heightController.value = TextEditingValue(
@@ -529,7 +532,7 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
                         decoration: const InputDecoration(labelText: 'Высота', suffixText: 'px'),
                         onChanged: (value) {
                           final parsed = int.tryParse(value);
-                          if (parsed == null || parsed < 1 || parsed > 20000) return;
+                          if (parsed == null || parsed < 1 || parsed > _maxResizeHeight) return;
                           final nextWidth = (parsed * ratio).round();
                           updateDialog(() => width = nextWidth);
                           widthController.value = TextEditingValue(
@@ -568,8 +571,8 @@ class _CameraWorkspaceState extends State<CameraWorkspace> {
         enteredHeight == null ||
         enteredWidth < 1 ||
         enteredHeight < 1 ||
-        enteredWidth > 20000 ||
-        enteredHeight > 20000) {
+        enteredWidth > _maxResizeWidth ||
+        enteredHeight > _maxResizeHeight) {
       setState(() => _message = 'Укажите ширину и высоту от 1 до 20000 пикселей.');
       return;
     }
