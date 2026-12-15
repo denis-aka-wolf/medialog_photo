@@ -14,7 +14,8 @@ img.Image decodeCapturedPhoto(List<int> bytes) {
   }
 
   final oriented = img.bakeOrientation(decoded);
-  return cropToPortrait34(oriented);
+  final withoutLetterbox = removeHorizontalLetterbox(oriented);
+  return cropToPortrait34(withoutLetterbox);
 }
 
 /// Applies the current adjustments to a copy and encodes the result as BMP.
