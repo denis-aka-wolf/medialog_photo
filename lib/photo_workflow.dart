@@ -27,13 +27,26 @@ Uint8List encodeEditedPhoto({
   double brightness = 1,
   double contrast = 1,
   double saturation = 1,
+  int? outputWidth,
+  int? outputHeight,
 }) {
-  final adjusted = img.adjustColor(
+  var adjusted = img.adjustColor(
     source.clone(),
     brightness: brightness,
     contrast: contrast,
     saturation: saturation,
   );
+  if (outputWidth != null && outputHeight != null) {
+    if (outputWidth < 1 || outputHeight < 1) {
+      throw ArgumentError('Output dimensions must be positive.');
+    }
+    adjusted = img.copyResize(
+      adjusted,
+      width: outputWidth,
+      height: outputHeight,
+      interpolation: img.Interpolation.average,
+    );
+  }
   return encodeBmp24Bit(adjusted);
 }
 
