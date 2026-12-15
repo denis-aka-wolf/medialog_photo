@@ -85,6 +85,20 @@ void main() {
       expect(decoded.height, 400);
     });
 
+    test('preserves the source aspect ratio inside the configured bounds', () {
+      final source = img.Image(width: 600, height: 900);
+
+      final bytes = encodeEditedPhoto(
+        source: source,
+        outputWidth: 300,
+        outputHeight: 400,
+      );
+      final decoded = img.decodeImage(bytes)!;
+
+      expect(decoded.width, 267);
+      expect(decoded.height, 400);
+    });
+
     test('does not enlarge images smaller than the configured maximum', () {
       final source = img.Image(width: 60, height: 80);
 
