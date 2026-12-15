@@ -72,7 +72,7 @@ void main() {
     });
 
     test('resizes output to the requested dimensions', () {
-      final source = img.Image(width: 60, height: 80);
+      final source = img.Image(width: 600, height: 800);
 
       final bytes = encodeEditedPhoto(
         source: source,
@@ -83,6 +83,20 @@ void main() {
 
       expect(decoded.width, 300);
       expect(decoded.height, 400);
+    });
+
+    test('does not enlarge images smaller than the configured maximum', () {
+      final source = img.Image(width: 60, height: 80);
+
+      final bytes = encodeEditedPhoto(
+        source: source,
+        outputWidth: 300,
+        outputHeight: 400,
+      );
+      final decoded = img.decodeImage(bytes)!;
+
+      expect(decoded.width, 60);
+      expect(decoded.height, 80);
     });
 
     test('applies brightness before BMP encoding', () {
