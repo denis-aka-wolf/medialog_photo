@@ -21,6 +21,29 @@ void main() {
       expect(result.height, 4);
     });
 
+    test('removes black top and bottom bars before making the 3:4 crop', () {
+      final source = img.Image(width: 80, height: 100);
+      for (var y = 0; y < source.height; y++) {
+        for (var x = 0; x < source.width; x++) {
+          final isBar = y < 10 || y >= 90;
+          source.setPixelRgb(
+            x,
+            y,
+            isBar ? 0 : 180,
+            isBar ? 0 : 120,
+            isBar ? 0 : 80,
+          );
+        }
+      }
+
+      final result = decodeCapturedPhoto(img.encodeJpg(source, quality: 100));
+
+      expect(result.width, 60);
+      expect(result.height, 80);
+      expect(result.getPixel(30, 0).r, greaterThan(100));
+      expect(result.getPixel(30, 79).r, greaterThan(100));
+    });
+
     test('rejects bytes that are not a supported image', () {
       expect(
         () => decodeCapturedPhoto([1, 2, 3, 4, 5]),
